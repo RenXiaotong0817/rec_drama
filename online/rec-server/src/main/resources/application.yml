@@ -1,0 +1,35 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: rec-server
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: non_null
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+
+rec:
+  data-dir: ${REC_DATA_DIR:./data/seed}
+  artifacts-dir: ${REC_ARTIFACTS_DIR:./artifacts}
+  experiment-config: ${REC_EXPERIMENT_CONFIG:./conf/local/exp_layers.yaml}
+  admin-token: ${REC_ADMIN_TOKEN:local-admin-token}
+  total-timeout-ms: ${REC_TOTAL_TIMEOUT_MS:120}
+  recall-timeout-ms: ${REC_RECALL_TIMEOUT_MS:40}
+  recall-threads: ${REC_RECALL_THREADS:8}
+  default-recall-quota: 30
+  prerank-limit: 240
+  rank-limit: 120
+  default-page-size: 10
+  max-per-genre: 3
+  max-new-drama-slots: 3
+  blacklist-dramas: []
+
+logging:
+  level:
+    root: INFO
+    com.uc.drama.rec: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"

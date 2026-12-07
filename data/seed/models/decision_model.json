@@ -1,0 +1,23 @@
+{
+  "format": "decision_linear_v1",
+  "model_version": "decision-20261203",
+  "tasks": [
+    "click",
+    "valid_play",
+    "finish",
+    "next_ep"
+  ],
+  "weights": {
+    "click": 0.203986,
+    "valid_play": 0.439075,
+    "finish": 0.206756,
+    "next_ep": 0.150182
+  },
+  "bias": -1.85068,
+  "output": "linear",
+  "train_label": "valid_play",
+  "feature_version": "decision-v1",
+  "source_rank_model": "seed-online-20261203",
+  "trained_at": "2026-12-06T06:52:36+00:00",
+  "train_rows_approx": 4271
+}

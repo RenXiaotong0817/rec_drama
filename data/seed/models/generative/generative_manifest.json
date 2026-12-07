@@ -1,0 +1,11 @@
+{
+  "format": "generative_v1",
+  "version": "gen-step8-20261203",
+  "embedding_source": "local_hash",
+  "model": "local_hash_v1",
+  "dimension": 64,
+  "drama_count": 60,
+  "semantic_levels": 3,
+  "codebook_size": 64,
+  "hash_algorithm": "fnv1a_multi_bucket_v1"
+}

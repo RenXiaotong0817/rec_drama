@@ -1,0 +1,27 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+
+  rec-server:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8080"
+      REC_DATA_DIR: /app/data/seed
+      REC_ARTIFACTS_DIR: /app/artifacts
+      REC_EXPERIMENT_CONFIG: /app/conf/local/exp_layers.yaml
+      REC_ADMIN_TOKEN: local-admin-token
+    ports:
+      - "8080:8080"

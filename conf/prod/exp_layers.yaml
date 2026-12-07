@@ -1,0 +1,42 @@
+version: prod-template-v1
+layers:
+  rank_fusion:
+    salt: rank_fusion_prod_v1
+    buckets:
+      A:
+        traffic: 0.5
+        weights:
+          click: 0.25
+          valid_play: 0.30
+          finish: 0.25
+          next_ep: 0.20
+      B:
+        traffic: 0.5
+        weights:
+          click: 0.25
+          valid_play: 0.30
+          finish: 0.25
+          next_ep: 0.20
+        params:
+          use_decision_model: true
+  recall_quota:
+    salt: recall_quota_prod_v1
+    buckets:
+      A:
+        traffic: 0.5
+        quotas:
+          popular: 30
+          genre: 30
+          vector: 30
+          i2i: 20
+          exploration: 12
+          generative: 4
+      B:
+        traffic: 0.5
+        quotas:
+          popular: 24
+          genre: 28
+          vector: 38
+          i2i: 22
+          exploration: 18
+          generative: 4

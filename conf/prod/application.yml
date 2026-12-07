@@ -1,0 +1,24 @@
+# Production-shaped config. Replace endpoints and paths with company services.
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+rec:
+  data-dir: ${REC_DATA_DIR:/data/seed}
+  artifacts-dir: ${REC_ARTIFACTS_DIR:/data/artifacts}
+  experiment-config: ${REC_EXPERIMENT_CONFIG:/etc/rec/exp_layers.yaml}
+  admin-token: ${REC_ADMIN_TOKEN}
+  total-timeout-ms: ${REC_TOTAL_TIMEOUT_MS:100}
+  recall-timeout-ms: ${REC_RECALL_TIMEOUT_MS:30}
+  recall-threads: ${REC_RECALL_THREADS:16}
+  default-recall-quota: 40
+  prerank-limit: 400
+  rank-limit: 160
+  default-page-size: 12
+  max-per-genre: 3
+  max-new-drama-slots: 2
+  blacklist-dramas: []
+
+logging:
+  level:
+    com.uc.drama.rec: INFO

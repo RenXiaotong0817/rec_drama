@@ -1,0 +1,12 @@
+.DS_Store
+.gradle/
+**/build/
+**/.gradle/
+**/*.log
+data/warehouse/
+data/load-tests/
+artifacts/*
+!artifacts/.gitkeep
+__pycache__/
+*.pyc
+.venv/
