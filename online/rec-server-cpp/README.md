@@ -21,6 +21,7 @@ make -j4          # 产物 build/rec-server-cpp
 cd online/rec-server-cpp
 cmake -S . -B build-cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build build-cmake -j4
+ctest --test-dir build-cmake --output-on-failure
 ```
 
 ## 运行

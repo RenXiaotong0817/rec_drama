@@ -1,4 +1,5 @@
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -32,27 +33,17 @@ std::string readTrimmed(const std::string& path) {
     return value;
 }
 
-std::string findSeedDir() {
-    const std::vector<std::string> candidates = {"../../data/seed", "../data/seed", "./data/seed", "data/seed"};
-    for (const auto& candidate : candidates) {
-        if (exists(candidate + "/dramas.csv")) return candidate;
+// 从当前目录逐级向上找到仓库根（含 data/seed 与 artifacts/current）。
+std::string findRepoRoot() {
+    std::string dir = ".";
+    for (int level = 0; level < 8; ++level) {
+        if (exists(dir + "/data/seed/dramas.csv") && !readTrimmed(dir + "/artifacts/current").empty()) {
+            return dir;
+        }
+        if (!dir.empty() && dir.back() == '/') dir.pop_back();
+        dir += "/..";
     }
     return "";
-}
-
-std::string findArtifactsDir() {
-    const std::vector<std::string> candidates = {"../../artifacts", "../artifacts", "./artifacts", "artifacts"};
-    for (const auto& candidate : candidates) {
-        std::string version = readTrimmed(candidate + "/current");
-        if (!version.empty() && exists(candidate + "/" + version + "/manifest.json")) return candidate;
-    }
-    return "";
-}
-
-std::string findExperimentConfig(const std::string& seedDir) {
-    const std::string prefix = seedDir.substr(0, seedDir.find("data/seed"));
-    const std::string candidate = prefix + "conf/local/exp_layers.yaml";
-    return exists(candidate) ? candidate : "";
 }
 
 rec::Config buildConfig(const std::string& seedDir, const std::string& artifactsDir, const std::string& experiment) {
@@ -63,12 +54,12 @@ rec::Config buildConfig(const std::string& seedDir, const std::string& artifacts
     return config;
 }
 
-void testRecallDeduplicates() {
+void testRecallDeduplicates(const std::string& artifactsDir) {
     rec::UserProfile user = rec::UserProfile::anonymous("u0001");
-    rec::ArtifactRegistry registry("../../artifacts", nullptr);
+    rec::ArtifactRegistry registry(artifactsDir, nullptr);
     registry.reload();
-    rec::GenerativeClient generative("../../artifacts", registry);
-    rec::IndexHolder index("../../artifacts", registry);
+    rec::GenerativeClient generative(artifactsDir, registry);
+    rec::IndexHolder index(artifactsDir, registry);
     rec::RecallOrchestrator orchestrator(index, generative, 30, 40);
     rec::RecallResult result = orchestrator.recall(user, rec::FeatureSnapshot(), {}, "feed", registry.version());
     check(result.channels.size() >= 1, "expect recall channels");
@@ -81,8 +72,8 @@ void testRecallDeduplicates() {
     }
 }
 
-void testPrerankFilters() {
-    rec::LocalFeatureStore store("../../data/seed");
+void testPrerankFilters(const std::string& seedDir) {
+    rec::LocalFeatureStore store(seedDir);
     store.reload();
     const rec::FeatureSnapshot& snapshot = store.snapshot();
     rec::UserProfile user = snapshot.userOrAnonymous("u0001");
@@ -170,15 +161,16 @@ void testRecommendPipeline(const std::string& seedDir, const std::string& artifa
 }  // namespace
 
 int main() {
-    std::string seedDir = findSeedDir();
-    std::string artifactsDir = findArtifactsDir();
-    if (seedDir.empty() || artifactsDir.empty()) {
-        std::cout << "SKIP core tests: seed or artifacts directory not found" << std::endl;
+    std::string root = findRepoRoot();
+    if (root.empty()) {
+        std::cout << "SKIP core tests: repository root with data/seed and artifacts not found" << std::endl;
         return 0;
     }
-    std::string experiment = findExperimentConfig(seedDir);
-    testRecallDeduplicates();
-    testPrerankFilters();
+    std::string seedDir = root + "/data/seed";
+    std::string artifactsDir = root + "/artifacts";
+    std::string experiment = root + "/conf/local/exp_layers.yaml";
+    testRecallDeduplicates(artifactsDir);
+    testPrerankFilters(seedDir);
     testRerankDiversity();
     testRecommendPipeline(seedDir, artifactsDir, experiment);
     if (failures != 0) {
