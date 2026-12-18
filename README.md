@@ -65,6 +65,21 @@ curl -X POST http://127.0.0.1:8080/admin/reload \
 
 ---
 
+## Go / C++ 版服务
+
+同一套契约的两个重写实现，接口（`/api/v1/recommend`、`/health`、`/api/v1/version`、`/api/v1/metrics`、`/metrics`、`/admin/reload`）与 Java 版一致。
+
+```bash
+make go-run   PORT=8081    # Go
+make cpp-run  PORT=8082    # C++17
+make go-test               # go test ./...
+make cpp-test              # make test
+```
+
+两者的实现与运行细节见 `online/rec-server-go/README.md`、`online/rec-server-cpp/README.md`。
+
+---
+
 ## 文件夹结构
 
 ```text
@@ -86,6 +101,8 @@ rec_drama/
 ├── nearline/                 # 特征仓快照、向量索引、发布 current
 ├── artifacts/                # 运行时生成的不可变版本；仓库内为空
 ├── online/rec-server/        # Spring Boot 在线推荐服务
+├── online/rec-server-go/     # Go 重写版在线服务（契约与 Java 版一致）
+├── online/rec-server-cpp/    # C++17 重写版在线服务（契约与 Java 版一致）
 ├── deploy/compose/           # Docker Compose
 ├── scripts/                  # seed / 构建 / demo / 冒烟 / 发布回滚
 └── docs/
@@ -105,7 +122,9 @@ rec_drama/
 | `train/` | 训练 / 评估 / 门禁 | 做模型优化 |
 | `nearline/` | 打 index、发版 | 改发布产物 |
 | `artifacts/` | 版本化模型与索引 | 看 `current` 指针 |
-| `online/rec-server/` | 在线链路 | 改召回/粗排/精排/重排 |
+| `online/rec-server/` | 在线链路（Java） | 改召回/粗排/精排/重排 |
+| `online/rec-server-go/` | 在线链路（Go 重写） | 多语言实现对齐 |
+| `online/rec-server-cpp/` | 在线链路（C++17 重写） | 多语言实现对齐 |
 | `conf/` | 端口、数据目录、实验层 | 改本地/生产配置 |
 | `deploy/` | Compose | 容器化部署 |
 | `scripts/` | 运维脚本 | 改 CI / 发布流程 |

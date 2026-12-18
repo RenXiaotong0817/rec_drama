@@ -186,5 +186,25 @@ mmoe:
 canary-drill:
 	bash scripts/canary_drill.sh
 
+go-run:
+	cd online/rec-server-go && go build -o bin/rec-server-go ./cmd/rec-server && \
+	SERVER_PORT=$(PORT) REC_DATA_DIR=$(CURDIR)/data/seed \
+	REC_ARTIFACTS_DIR=$(CURDIR)/artifacts \
+	REC_EXPERIMENT_CONFIG=$(CURDIR)/conf/local/exp_layers.yaml \
+	bin/rec-server-go --config $(CURDIR)/conf/local/application.yml
+
+go-test:
+	cd online/rec-server-go && go test ./...
+
+cpp-run:
+	cd online/rec-server-cpp && make -j4 && \
+	SERVER_PORT=$(PORT) REC_DATA_DIR=$(CURDIR)/data/seed \
+	REC_ARTIFACTS_DIR=$(CURDIR)/artifacts \
+	REC_EXPERIMENT_CONFIG=$(CURDIR)/conf/local/exp_layers.yaml \
+	./build/rec-server-cpp --config $(CURDIR)/conf/local/application.yml
+
+cpp-test:
+	cd online/rec-server-cpp && make test
+
 compose:
 	cd deploy/compose && docker compose up --build
