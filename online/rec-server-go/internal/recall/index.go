@@ -303,6 +303,7 @@ func hnswSearch(slot *indexSlot, query []float64, topK int) []hit {
 	if ef < 1 {
 		ef = 1
 	}
+	// explore 用最大堆（分数降序、下标升序），与 Java PriorityQueue 的顺序对齐。
 	explore := []node{{index: best, score: bestScore}}
 	top := []node{}
 	seen := map[int]bool{best: true}
@@ -321,7 +322,7 @@ func hnswSearch(slot *indexSlot, query []float64, topK int) []hit {
 			score := dot(normalized, slot.vectors[neighbor])
 			candidate := node{index: neighbor, score: score}
 			if len(top) < ef || score > top[0].score {
-				explore = append(explore, candidate)
+				explore = pushExplore(explore, candidate)
 				top = pushTop(top, candidate, ef)
 			}
 		}
@@ -347,13 +348,45 @@ type node struct {
 	score float64
 }
 
+// topLess 定义 top 小顶堆的升序：分数升序，同分按下标升序。
+func topLess(left, right node) bool {
+	if left.score == right.score {
+		return left.index < right.index
+	}
+	return left.score < right.score
+}
+
+// exploreLess 定义 explore 的升序：分数降序，同分按下标升序。
+func exploreLess(left, right node) bool {
+	if left.score == right.score {
+		return left.index < right.index
+	}
+	return left.score > right.score
+}
+
+func insertSorted(items []node, candidate node, less func(a, b node) bool) []node {
+	position := len(items)
+	for position > 0 && less(candidate, items[position-1]) {
+		position--
+	}
+	items = append(items, node{})
+	copy(items[position+1:], items[position:])
+	items[position] = candidate
+	return items
+}
+
+// pushTop 维护 top 小顶堆，超上限时丢掉最小（分数最低、下标最大）。
 func pushTop(top []node, candidate node, limit int) []node {
-	top = append(top, candidate)
-	sort.Slice(top, func(i, j int) bool { return top[i].score < top[j].score })
+	top = insertSorted(top, candidate, topLess)
 	if len(top) > limit {
 		top = top[1:]
 	}
 	return top
+}
+
+// pushExplore 维护 explore 最大堆，队头是分数最高（同分下标最小）的节点。
+func pushExplore(explore []node, candidate node) []node {
+	return insertSorted(explore, candidate, exploreLess)
 }
 
 func bruteSearch(slot *indexSlot, query []float64, topK int) []hit {

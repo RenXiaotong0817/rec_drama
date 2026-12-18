@@ -55,8 +55,10 @@ final class HnswIndex {
             }
         }
 
-        PriorityQueue<Node> explore = new PriorityQueue<>(Comparator.comparingDouble(Node::score).reversed());
-        PriorityQueue<Node> top = new PriorityQueue<>(Comparator.comparingDouble(Node::score));
+        PriorityQueue<Node> explore = new PriorityQueue<>(
+                Comparator.comparingDouble(Node::score).reversed().thenComparingInt(Node::index));
+        PriorityQueue<Node> top = new PriorityQueue<>(
+                Comparator.comparingDouble(Node::score).thenComparingInt(Node::index));
         Set<Integer> seen = new HashSet<>();
         explore.offer(new Node(best, BruteForceIndex.dot(normalizedQuery, vectors[best])));
         seen.add(best);

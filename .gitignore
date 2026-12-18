@@ -12,3 +12,6 @@ __pycache__/
 *.pyc
 *.pt
 .venv/
+online/rec-server-go/bin/
+online/rec-server-cpp/build/
+online/rec-server-cpp/build-cmake/

@@ -356,23 +356,186 @@ void GenerativeClient::reload() {
     detail_ = "loaded generative index versions=" + std::to_string(slots_.size());
 }
 
-std::vector<ScoredDrama> GenerativeClient::recall(const UserProfile& user, const FeatureSnapshot& snapshot,
-                                                  int limit, const std::string& version) const {
-    const Slot* slot = slotFor(version);
-    if (!ready_ || limit <= 0 || slot == nullptr) return {};
+namespace {
+
+std::string generativeQueryText(const UserProfile& user, const FeatureSnapshot& snapshot) {
+    std::ostringstream parts;
+    bool first = true;
+    auto append = [&](const std::string& piece) {
+        if (piece.empty()) return;
+        if (!first) parts << ' ';
+        parts << piece;
+        first = false;
+    };
+    for (const auto& genre : user.declaredGenres) append(genre);
+    auto appendTitles = [&](const std::vector<std::string>& ids) {
+        for (const auto& id : ids) {
+            const Drama* drama = snapshot.drama(id);
+            if (drama == nullptr) continue;
+            append(drama->title + "|" + drama->genre);
+        }
+    };
+    appendTitles(user.sessionDramaIds);
+    appendTitles(user.longTermDramaIds);
+    if (first) append("都市");
+    return parts.str();
+}
+
+std::vector<double> hashEmbedText(const std::string& text, int dim) {
+    std::vector<double> vector(static_cast<size_t>(std::max(dim, 0)), 0.0);
+    if (dim <= 0) return vector;
+    std::string normalized = text;
+    for (char& ch : normalized) {
+        if (ch == '|') ch = ' ';
+    }
+    // trim
+    size_t begin = normalized.find_first_not_of(" \t\n\r");
+    size_t end = normalized.find_last_not_of(" \t\n\r");
+    if (begin == std::string::npos) normalized.clear();
+    else normalized = normalized.substr(begin, end - begin + 1);
+    std::vector<std::string> tokens;
+    if (normalized.empty()) {
+        tokens.push_back("empty");
+    } else {
+        std::istringstream stream(normalized);
+        std::string token;
+        while (stream >> token) tokens.push_back(token);
+        if (tokens.empty()) tokens.push_back("empty");
+    }
+    for (const auto& token : tokens) {
+        for (int salt = 0; salt < 4; ++salt) {
+            int bucket = static_cast<int>(util::fnv1a(std::to_string(salt) + ":" + token) % static_cast<uint64_t>(dim));
+            double sign = (util::fnv1a("sign:" + std::to_string(salt) + ":" + token) & 1ULL) == 0ULL ? 1.0 : -1.0;
+            vector[static_cast<size_t>(bucket)] += sign;
+        }
+    }
+    return util::normalize(vector);
+}
+
+std::u32string utf8ToCodepoints(const std::string& text) {
+    std::u32string out;
+    size_t i = 0;
+    while (i < text.size()) {
+        unsigned char c = static_cast<unsigned char>(text[i]);
+        uint32_t code = 0;
+        size_t len = 0;
+        if (c < 0x80) {
+            code = c;
+            len = 1;
+        } else if ((c >> 5) == 0x6 && i + 1 < text.size()) {
+            code = (c & 0x1F) << 6 | (static_cast<unsigned char>(text[i + 1]) & 0x3F);
+            len = 2;
+        } else if ((c >> 4) == 0xE && i + 2 < text.size()) {
+            code = (c & 0x0F) << 12 | (static_cast<unsigned char>(text[i + 1]) & 0x3F) << 6 |
+                   (static_cast<unsigned char>(text[i + 2]) & 0x3F);
+            len = 3;
+        } else if ((c >> 3) == 0x1E && i + 3 < text.size()) {
+            code = (c & 0x07) << 18 | (static_cast<unsigned char>(text[i + 1]) & 0x3F) << 12 |
+                   (static_cast<unsigned char>(text[i + 2]) & 0x3F) << 6 |
+                   (static_cast<unsigned char>(text[i + 3]) & 0x3F);
+            len = 4;
+        } else {
+            ++i;
+            continue;
+        }
+        out.push_back(static_cast<char32_t>(code));
+        i += len;
+    }
+    return out;
+}
+
+std::string codepointsToUtf8(const std::u32string& cps, size_t begin, size_t count) {
+    std::string out;
+    for (size_t i = begin; i < begin + count && i < cps.size(); ++i) {
+        uint32_t code = static_cast<uint32_t>(cps[i]);
+        if (code < 0x80) {
+            out.push_back(static_cast<char>(code));
+        } else if (code < 0x800) {
+            out.push_back(static_cast<char>(0xC0 | (code >> 6)));
+            out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+        } else if (code < 0x10000) {
+            out.push_back(static_cast<char>(0xE0 | (code >> 12)));
+            out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
+            out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+        } else {
+            out.push_back(static_cast<char>(0xF0 | (code >> 18)));
+            out.push_back(static_cast<char>(0x80 | ((code >> 12) & 0x3F)));
+            out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
+            out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+        }
+    }
+    return out;
+}
+
+std::vector<double> charNgramEmbedText(const std::string& text, int dim) {
+    std::vector<double> vector(static_cast<size_t>(std::max(dim, 0)), 0.0);
+    if (dim <= 0) return vector;
+    std::string normalized = text;
+    for (char& ch : normalized) {
+        if (ch == '|') ch = ' ';
+    }
+    size_t begin = normalized.find_first_not_of(" \t\n\r");
+    size_t end = normalized.find_last_not_of(" \t\n\r");
+    if (begin == std::string::npos) normalized = "empty";
+    else normalized = normalized.substr(begin, end - begin + 1);
+    if (normalized.empty()) normalized = "empty";
+    std::u32string chars = utf8ToCodepoints(normalized);
+    for (int n = 2; n <= 3; ++n) {
+        if (static_cast<int>(chars.size()) < n) continue;
+        for (size_t i = 0; i + static_cast<size_t>(n) <= chars.size(); ++i) {
+            std::string gram = codepointsToUtf8(chars, i, static_cast<size_t>(n));
+            for (int salt = 0; salt < 2; ++salt) {
+                int bucket = static_cast<int>(util::fnv1a("ng:" + std::to_string(salt) + ":" + gram) %
+                                              static_cast<uint64_t>(dim));
+                double sign =
+                        (util::fnv1a("ngsign:" + std::to_string(salt) + ":" + gram) & 1ULL) == 0ULL ? 1.0 : -1.0;
+                vector[static_cast<size_t>(bucket)] += sign;
+            }
+        }
+    }
+    bool allZero = true;
+    for (double value : vector) {
+        if (value != 0.0) {
+            allZero = false;
+            break;
+        }
+    }
+    if (allZero) return hashEmbedText(normalized, dim);
+    return util::normalize(vector);
+}
+
+std::vector<double> buildGenerativeQuery(
+        const UserProfile& user, const FeatureSnapshot& snapshot, const std::string& source, int dimension,
+        const std::unordered_map<std::string, std::vector<double>>& embeddings) {
     std::vector<double> acc;
     int count = 0;
     for (const auto& id : historyIds(user)) {
-        auto it = slot->embeddings.find(id);
-        if (it == slot->embeddings.end()) continue;
+        auto it = embeddings.find(id);
+        if (it == embeddings.end()) continue;
         if (acc.empty()) acc.assign(it->second.size(), 0.0);
         if (acc.size() != it->second.size()) continue;
         for (size_t i = 0; i < acc.size(); ++i) acc[i] += it->second[i];
         ++count;
     }
-    if (acc.empty() || count == 0) return {};
-    for (double& value : acc) value /= static_cast<double>(count);
-    std::vector<double> query = util::normalize(acc);
+    if (!acc.empty() && count > 0) {
+        for (double& value : acc) value /= static_cast<double>(count);
+        return util::normalize(acc);
+    }
+    std::string text = generativeQueryText(user, snapshot);
+    if (source == "local_char_ngram") return charNgramEmbedText(text, dimension);
+    if (source == "local_hash") return hashEmbedText(text, dimension);
+    return {};
+}
+
+}  // namespace
+
+std::vector<ScoredDrama> GenerativeClient::recall(const UserProfile& user, const FeatureSnapshot& snapshot,
+                                                  int limit, const std::string& version) const {
+    const Slot* slot = slotFor(version);
+    if (!ready_ || limit <= 0 || slot == nullptr) return {};
+    std::vector<double> query =
+            buildGenerativeQuery(user, snapshot, slot->source, slot->dimension, slot->embeddings);
+    if (query.empty()) return {};
 
     std::vector<ScoredDrama> out;
     for (const auto& entry : slot->embeddings) {
@@ -461,12 +624,25 @@ std::vector<Hit> hnswSearch(const std::vector<std::string>& ids, const std::vect
         size_t index;
         double score;
     };
+    // top 按（分数升序、下标升序）维护；explore 按（分数降序、下标升序）维护，与 Java 的两个堆一致。
+    auto topLess = [](const Node& a, const Node& b) {
+        if (a.score == b.score) return a.index < b.index;
+        return a.score < b.score;
+    };
+    auto exploreLess = [](const Node& a, const Node& b) {
+        if (a.score == b.score) return a.index < b.index;
+        return a.score > b.score;
+    };
     std::vector<Node> explore{{best, bestScore}};
     std::vector<Node> top;
     std::set<size_t> seen{best};
+    auto insertSorted = [](std::vector<Node>& items, const Node& node, auto less) {
+        auto position = items.end();
+        while (position != items.begin() && less(node, *(position - 1))) --position;
+        items.insert(position, node);
+    };
     auto pushTop = [&](const Node& node) {
-        top.push_back(node);
-        std::stable_sort(top.begin(), top.end(), [](const Node& a, const Node& b) { return a.score < b.score; });
+        insertSorted(top, node, topLess);
         while (static_cast<int>(top.size()) > efSearch) top.erase(top.begin());
     };
     while (!explore.empty()) {
@@ -482,7 +658,7 @@ std::vector<Hit> hnswSearch(const std::vector<std::string>& ids, const std::vect
             double score = util::dot(normalized, vectors[index]);
             Node node{static_cast<size_t>(index), score};
             if (static_cast<int>(top.size()) < efSearch || score > top.front().score) {
-                explore.push_back(node);
+                insertSorted(explore, node, exploreLess);
                 pushTop(node);
             }
         }
@@ -515,11 +691,15 @@ RecallResult RecallOrchestrator::recall(const UserProfile& user, const FeatureSn
         std::string name;
         std::function<std::vector<ScoredDrama>()> run;
     };
+    // 通道顺序对齐 Java Spring bean 名注入顺序，保证 recall_tags 插入顺序一致。
     std::vector<ChannelSpec> specs;
-    specs.push_back({"popular", [&]() { return popularChannel(snapshot, quotaOf("popular")); }});
+    specs.push_back({"exploration", [&]() { return explorationChannel(user, snapshot, quotaOf("exploration")); }});
+    specs.push_back({"generative", [&]() {
+                         return generative_.recall(user, snapshot, quotaOf("generative"), version);
+                     }});
     specs.push_back({"genre", [&]() { return genreChannel(user, snapshot, quotaOf("genre")); }});
     specs.push_back({"i2i", [&]() { return i2iChannel(user, snapshot, quotaOf("i2i")); }});
-    specs.push_back({"exploration", [&]() { return explorationChannel(user, snapshot, quotaOf("exploration")); }});
+    specs.push_back({"popular", [&]() { return popularChannel(snapshot, quotaOf("popular")); }});
     specs.push_back({"vector", [&]() -> std::vector<ScoredDrama> {
                          if (!holder_.ready()) return genreFallback(user, snapshot, quotaOf("vector"));
                          std::vector<double> query;
@@ -537,9 +717,6 @@ RecallResult RecallOrchestrator::recall(const UserProfile& user, const FeatureSn
                              return genreFallback(user, snapshot, quotaOf("vector"));
                          }
                          return std::vector<ScoredDrama>{};
-                     }});
-    specs.push_back({"generative", [&]() {
-                         return generative_.recall(user, snapshot, quotaOf("generative"), version);
                      }});
 
     std::vector<std::future<std::pair<long long, std::vector<ScoredDrama>>>> futures;

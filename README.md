@@ -5,7 +5,7 @@
 本仓库是可独立运行的交接版本。不包含公开大数据集和面试过程稿。默认用 `data/seed` 打通闭环；模型优化请自行换数据与训练参数。
 
 交接阅读顺序：[README.md](README.md) → [HANDOFF.md](HANDOFF.md) → [docs/architecture.md](docs/architecture.md) → [docs/version/v1.md](docs/version/v1.md)  
-模型优化目标：[docs/version/v2.md](docs/version/v2.md) · 操作：[docs/run/run1.md](docs/run/run1.md) / [docs/run/run2.md](docs/run/run2.md)
+模型优化目标：[docs/version/v2.md](docs/version/v2.md) · 多语言在线对齐：[docs/version/v3.md](docs/version/v3.md) · 操作：[docs/run/run1.md](docs/run/run1.md) / [docs/run/run2.md](docs/run/run2.md)
 
 关键源码文件头有 `模块 / 作用` 注释；看代码前可先翻 [HANDOFF.md 的「代码怎么读」](HANDOFF.md#代码怎么读)。
 
@@ -74,9 +74,10 @@ make go-run   PORT=8081    # Go
 make cpp-run  PORT=8082    # C++17
 make go-test               # go test ./...
 make cpp-test              # make test
+make parity                # 三端响应对拍（需三端已启动）
 ```
 
-两者的实现与运行细节见 `online/rec-server-go/README.md`、`online/rec-server-cpp/README.md`。
+版本说明见 [docs/version/v3.md](docs/version/v3.md)；实现细节见 `online/rec-server-go/README.md`、`online/rec-server-cpp/README.md`。
 
 ---
 

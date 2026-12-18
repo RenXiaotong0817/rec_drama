@@ -252,11 +252,17 @@ type Orchestrator struct {
 }
 
 // NewOrchestrator 创建编排器。
+// 通道顺序对齐 Java Spring 按 bean 名注入的 List<RecallChannel>：
+// ExplorationRecall / GenerativeRecallChannel / GenreAffinityRecall / I2iRecall / PopularRecall / VectorRecall。
 func NewOrchestrator(holder *IndexHolder, generative *GenerativeClient, defaultQuota, recallTimeoutMs int) *Orchestrator {
 	return &Orchestrator{
 		channels: []channel{
-			popular{}, genre{}, i2i{}, exploration{},
-			vectorChannel{holder: holder}, generativeChannel{client: generative},
+			exploration{},
+			generativeChannel{client: generative},
+			genre{},
+			i2i{},
+			popular{},
+			vectorChannel{holder: holder},
 		},
 		defaultQuota:  defaultQuota,
 		recallTimeout: time.Duration(recallTimeoutMs) * time.Millisecond,
@@ -271,8 +277,11 @@ func (o *Orchestrator) Recall(user model.UserProfile, snapshot model.FeatureSnap
 		latency int64
 		err     error
 	}
-	results := make(chan outcome, len(o.channels))
-	pending := 0
+	type job struct {
+		ch    channel
+		quota int
+	}
+	jobs := make([]job, 0, len(o.channels))
 	for _, ch := range o.channels {
 		quota := quotas[ch.Name()]
 		if quota == 0 {
@@ -281,22 +290,30 @@ func (o *Orchestrator) Recall(user model.UserProfile, snapshot model.FeatureSnap
 		if quota <= 0 {
 			continue
 		}
-		pending++
-		go func(ch channel, quota int) {
+		jobs = append(jobs, job{ch: ch, quota: quota})
+	}
+	// 按注册顺序收集，保证 recall_tags 插入顺序与 Java futures.get(i) 一致。
+	results := make([]outcome, len(jobs))
+	done := make(chan struct{})
+	for index, item := range jobs {
+		go func(index int, item job) {
 			start := time.Now()
-			done := make(chan []model.ScoredDrama, 1)
-			go func() { done <- ch.Recall(user, snapshot, quota, requestChannel, version) }()
+			finished := make(chan []model.ScoredDrama, 1)
+			go func() { finished <- item.ch.Recall(user, snapshot, item.quota, requestChannel, version) }()
 			select {
-			case items := <-done:
-				results <- outcome{name: ch.Name(), items: items, latency: time.Since(start).Milliseconds()}
+			case items := <-finished:
+				results[index] = outcome{name: item.ch.Name(), items: items, latency: time.Since(start).Milliseconds()}
 			case <-time.After(o.recallTimeout):
-				results <- outcome{name: ch.Name(), latency: time.Since(start).Milliseconds(), err: errTimeout{ch.Name()}}
+				results[index] = outcome{name: item.ch.Name(), latency: time.Since(start).Milliseconds(), err: errTimeout{item.ch.Name()}}
 			}
-		}(ch, quota)
+			done <- struct{}{}
+		}(index, item)
+	}
+	for range jobs {
+		<-done
 	}
 	collected := Result{Channels: []ChannelResult{}, DegradeReasons: []string{}}
-	for i := 0; i < pending; i++ {
-		out := <-results
+	for _, out := range results {
 		if out.err != nil {
 			collected.DegradeReasons = append(collected.DegradeReasons, "recall_timeout:"+out.name)
 			continue

@@ -1,8 +1,11 @@
-.PHONY: seed pipeline publish build run demo smoke verify release rollback ci load-test train evaluate gate rank-train rank-export canary-drill compose two-tower evaluate-recall publish-v2 gen-index mmoe
+.PHONY: seed pipeline publish build run demo smoke verify release rollback ci load-test train evaluate gate rank-train rank-export canary-drill compose two-tower evaluate-recall publish-v2 gen-index mmoe go-run go-test cpp-run cpp-test parity
 
 DT ?= 20261203
 PORT ?= 8080
 CI_PORT ?= 18080
+JAVA_URL ?= http://127.0.0.1:8080
+GO_URL ?= http://127.0.0.1:8081
+CPP_URL ?= http://127.0.0.1:8082
 LOAD_URL ?= http://127.0.0.1:$(PORT)/api/v1/recommend
 LOAD_REQUESTS ?= 100
 LOAD_CONCURRENCY ?= 10
@@ -205,6 +208,9 @@ cpp-run:
 
 cpp-test:
 	cd online/rec-server-cpp && make test
+
+parity:
+	python3 scripts/parity_check.py --java $(JAVA_URL) --go $(GO_URL) --cpp $(CPP_URL)
 
 compose:
 	cd deploy/compose && docker compose up --build
