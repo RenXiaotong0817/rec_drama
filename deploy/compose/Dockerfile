@@ -1,13 +1,13 @@
 FROM gradle:8.14-jdk17 AS build
 
 WORKDIR /workspace
-COPY online/rec-server ./online/rec-server
-RUN cd online/rec-server && gradle --no-daemon installDist
+COPY online/rec-server-java ./online/rec-server-java
+RUN cd online/rec-server-java && gradle --no-daemon installDist
 
 FROM eclipse-temurin:17-jre
 
 WORKDIR /app
-COPY --from=build /workspace/online/rec-server/build/install/rec-server /app/rec-server
+COPY --from=build /workspace/online/rec-server-java/build/install/rec-server /app/rec-server
 COPY data /app/data
 COPY conf /app/conf
 COPY artifacts /app/artifacts

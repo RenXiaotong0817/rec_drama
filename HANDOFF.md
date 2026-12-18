@@ -49,7 +49,7 @@ RecommendController
   -> RerankService              多样性、新剧配额、系列约束
 ```
 
-入口：`online/rec-server/src/main/java/com/uc/drama/rec/`。
+入口：`online/rec-server-java/src/main/java/com/uc/drama/rec/`。
 
 当前默认「模型」水平（细节见 [docs/version/v1.md](docs/version/v1.md) §2.1）：
 

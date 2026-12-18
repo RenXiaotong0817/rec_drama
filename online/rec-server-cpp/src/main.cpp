@@ -17,7 +17,7 @@ std::string defaultConfigPath() {
     if (configured != nullptr && *configured != '\0') return configured;
     const std::string local = "./conf/local/application.yml";
     if (std::ifstream(local).good()) return local;
-    return "./online/rec-server/src/main/resources/application.yml";
+    return "./online/rec-server-java/src/main/resources/application.yml";
 }
 
 int portFromAddr(const std::string& addr) {

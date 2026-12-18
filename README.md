@@ -100,7 +100,7 @@ rec_drama/
 ├── train/                    # 基线训练、评估、门禁、精排导出
 ├── nearline/                 # 特征仓快照、向量索引、发布 current
 ├── artifacts/                # 运行时生成的不可变版本；仓库内为空
-├── online/rec-server/        # Spring Boot 在线推荐服务
+├── online/rec-server-java/        # Spring Boot 在线推荐服务
 ├── online/rec-server-go/     # Go 重写版在线服务（契约与 Java 版一致）
 ├── online/rec-server-cpp/    # C++17 重写版在线服务（契约与 Java 版一致）
 ├── deploy/compose/           # Docker Compose
@@ -122,7 +122,7 @@ rec_drama/
 | `train/` | 训练 / 评估 / 门禁 | 做模型优化 |
 | `nearline/` | 打 index、发版 | 改发布产物 |
 | `artifacts/` | 版本化模型与索引 | 看 `current` 指针 |
-| `online/rec-server/` | 在线链路（Java） | 改召回/粗排/精排/重排 |
+| `online/rec-server-java/` | 在线链路（Java） | 改召回/粗排/精排/重排 |
 | `online/rec-server-go/` | 在线链路（Go 重写） | 多语言实现对齐 |
 | `online/rec-server-cpp/` | 在线链路（C++17 重写） | 多语言实现对齐 |
 | `conf/` | 端口、数据目录、实验层 | 改本地/生产配置 |
@@ -139,7 +139,7 @@ data/seed/*.csv
   -> data/warehouse/dt=YYYYMMDD          # gitignore，本地生成
   -> train/（可选）+ nearline/publish_local.py
   -> artifacts/{version} + artifacts/current
-  -> online/rec-server
+  -> online/rec-server-java
        experiment -> feature -> recall -> prerank -> rank -> rerank
 ```
 

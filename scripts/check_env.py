@@ -112,7 +112,7 @@ def check_project_root() -> CheckResult:
         "Makefile",
         "offline/local_pipeline.py",
         "nearline/publish_local.py",
-        "online/rec-server/build.gradle",
+        "online/rec-server-java/build.gradle",
         "scripts/generate_seed.py",
         "conf/local/application.yml",
         "conf/local/exp_layers.yaml",

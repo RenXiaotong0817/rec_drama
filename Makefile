@@ -55,7 +55,7 @@ run:
 	SERVER_PORT=$(PORT) REC_DATA_DIR=$(CURDIR)/data/seed \
 	REC_ARTIFACTS_DIR=$(CURDIR)/artifacts \
 	REC_EXPERIMENT_CONFIG=$(CURDIR)/conf/local/exp_layers.yaml \
-	online/rec-server/build/install/rec-server/bin/rec-server \
+	online/rec-server-java/build/install/rec-server/bin/rec-server \
 	--spring.config.additional-location=$(CURDIR)/conf/local/
 
 demo:

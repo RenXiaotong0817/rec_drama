@@ -62,5 +62,5 @@ func defaultConfigPath() string {
 	if _, err := os.Stat("./conf/local/application.yml"); err == nil {
 		return "./conf/local/application.yml"
 	}
-	return "./online/rec-server/src/main/resources/application.yml"
+	return "./online/rec-server-java/src/main/resources/application.yml"
 }

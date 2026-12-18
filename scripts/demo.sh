@@ -32,5 +32,5 @@ exec env SERVER_PORT="$PORT" \
   REC_DATA_DIR="$ROOT/data/seed" \
   REC_ARTIFACTS_DIR="$ROOT/artifacts" \
   REC_EXPERIMENT_CONFIG="$ROOT/conf/local/exp_layers.yaml" \
-  "$ROOT/online/rec-server/build/install/rec-server/bin/rec-server" \
+  "$ROOT/online/rec-server-java/build/install/rec-server/bin/rec-server" \
   --spring.config.additional-location="$ROOT/conf/local/"

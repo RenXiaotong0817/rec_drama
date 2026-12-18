@@ -1,6 +1,6 @@
 # rec-server-cpp
 
-离线首页推荐服务的 C++17 实现，与 `online/rec-server`（Java）和 `online/rec-server-go` 接口契约保持一致。
+离线首页推荐服务的 C++17 实现，与 `online/rec-server-java`（Java）和 `online/rec-server-go` 接口契约保持一致。
 
 ## 目录
 

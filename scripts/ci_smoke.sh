@@ -107,13 +107,13 @@ echo "[1/6] Release validated artifact $VERSION"
 scripts/release.sh --dt "$DT" --version "$VERSION"
 
 echo "[2/6] Run Java tests"
-if [[ -x "$ROOT/online/rec-server/gradlew" ]]; then
-  "$ROOT/online/rec-server/gradlew" \
+if [[ -x "$ROOT/online/rec-server-java/gradlew" ]]; then
+  "$ROOT/online/rec-server-java/gradlew" \
     --no-daemon \
-    -p "$ROOT/online/rec-server" \
+    -p "$ROOT/online/rec-server-java" \
     test
 else
-  gradle --no-daemon -p "$ROOT/online/rec-server" test
+  gradle --no-daemon -p "$ROOT/online/rec-server-java" test
 fi
 
 if [[ "${REC_TRAIN_MODEL:-1}" == "1" ]]; then
@@ -159,7 +159,7 @@ env \
   REC_DATA_DIR="$ROOT/data/seed" \
   REC_ARTIFACTS_DIR="$ROOT/artifacts" \
   REC_EXPERIMENT_CONFIG="$ROOT/conf/local/exp_layers.yaml" \
-  "$ROOT/online/rec-server/build/install/rec-server/bin/rec-server" \
+  "$ROOT/online/rec-server-java/build/install/rec-server/bin/rec-server" \
   --spring.config.additional-location="$ROOT/conf/local/" \
   >"$LOG_FILE" 2>&1 &
 SERVER_PID=$!

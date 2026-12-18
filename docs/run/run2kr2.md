@@ -380,7 +380,7 @@ SERVER_PORT=8080 \
 REC_DATA_DIR="$KR_SEED" \
 REC_ARTIFACTS_DIR="$REC_DRAMA/artifacts" \
 REC_EXPERIMENT_CONFIG="$REC_DRAMA/conf/local/exp_layers.yaml" \
-"$REC_DRAMA/online/rec-server/build/install/rec-server/bin/rec-server" \
+"$REC_DRAMA/online/rec-server-java/build/install/rec-server/bin/rec-server" \
   --spring.config.additional-location="$REC_DRAMA/conf/local/"
 ```
 
@@ -456,7 +456,7 @@ python3 scripts/verify_contracts.py --data-dir "$KR_SEED" --warehouse-dir "$KR_W
 SERVER_PORT=8081 REC_DATA_DIR=$PWD/$KR_SEED \
   REC_ARTIFACTS_DIR=$PWD/data/experiments/kuairec/artifacts \
   REC_EXPERIMENT_CONFIG=$PWD/conf/local/exp_layers.yaml \
-  online/rec-server/build/install/rec-server/bin/rec-server \
+  online/rec-server-java/build/install/rec-server/bin/rec-server \
   --spring.config.additional-location=$PWD/conf/local/
 curl -s localhost:8081/api/v1/recommend -H 'Content-Type: application/json' \
   -d '{"user_id":"kuai_u14","channel":"feed","limit":10,"debug":true}'

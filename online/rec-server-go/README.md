@@ -1,6 +1,6 @@
 # rec-server-go
 
-Java 版 `online/rec-server` 的 Go 等价实现（v3）：同样的 HTTP 契约、同样的 artifact 目录、同样的
+Java 版 `online/rec-server-java` 的 Go 等价实现（v3）：同样的 HTTP 契约、同样的 artifact 目录、同样的
 召回 → 粗排 → 精排 → 重排 链路，只依赖标准库。
 
 ## 为什么有这份实现

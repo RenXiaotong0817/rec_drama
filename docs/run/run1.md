@@ -106,7 +106,7 @@ make publish DT=20261203
 
 ```bash
 make build
-# 产物：online/rec-server/build/install/rec-server/bin/rec-server
+# 产物：online/rec-server-java/build/install/rec-server/bin/rec-server
 ```
 
 ### 2.6 启动服务
