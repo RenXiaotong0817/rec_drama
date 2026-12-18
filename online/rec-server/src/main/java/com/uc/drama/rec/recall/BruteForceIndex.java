@@ -27,9 +27,6 @@ final class BruteForceIndex {
         PriorityQueue<Hit> heap = new PriorityQueue<>(Comparator.comparingDouble(Hit::score));
         for (int i = 0; i < ids.size(); i++) {
             double score = dot(normalizedQuery, vectors[i]);
-            if (score <= 0.0) {
-                continue;
-            }
             Hit hit = new Hit(ids.get(i), score);
             if (heap.size() < topK) {
                 heap.offer(hit);

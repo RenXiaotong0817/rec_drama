@@ -1,0 +1,11 @@
+{
+  "format": "two_tower_v1",
+  "model_version": "two-tower-20261203",
+  "embedding_source": "two_tower",
+  "dimension": 32,
+  "user_count": 300,
+  "item_count": 60,
+  "epochs": 3,
+  "trained_at": "2026-12-18T11:47:12+00:00",
+  "metric": "cosine"
+}

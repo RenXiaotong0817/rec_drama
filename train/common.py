@@ -69,25 +69,70 @@ def sample_files(warehouse_dir: Path, dt: str) -> list[Path]:
     return files
 
 
+def recall_sample_files(warehouse_dir: Path, dt: str) -> list[Path]:
+    partition = warehouse_dir / "sample" / "recall" / f"dt={dt}"
+    if not partition.is_dir():
+        raise FileNotFoundError(f"recall sample partition not found: {partition}")
+    files = sorted(partition.glob("*.csv"))
+    if not files:
+        raise FileNotFoundError(f"recall sample partition has no CSV files: {partition}")
+    return files
+
+
 def iter_samples(
     warehouse_dir: Path,
     dt: str,
     split_by_id: dict[str, str],
     allowed_splits: set[str] | None = None,
     max_rows: int = 0,
+    stride: int = 1,
 ) -> Iterator[dict[str, str]]:
+    """Yield rank rows. stride>1 subsamples to keep all users in view when data is
+    grouped by user and the partition is too large for pure-Python training."""
     emitted = 0
+    seen = 0
+    step = max(1, stride)
     for path in sample_files(warehouse_dir, dt):
         with path.open(newline="", encoding="utf-8") as handle:
             for row in csv.DictReader(handle):
                 split = split_by_id.get(row["sample_id"], "train")
                 if allowed_splits is not None and split not in allowed_splits:
                     continue
+                seen += 1
+                if (seen - 1) % step:
+                    continue
                 yield row
                 emitted += 1
                 if max_rows > 0 and emitted >= max_rows:
                     return
 
+
+def iter_recall_samples(
+    warehouse_dir: Path,
+    dt: str,
+    split_by_id: dict[str, str],
+    allowed_splits: set[str] | None = None,
+    max_rows: int = 0,
+) -> Iterator[dict[str, str]]:
+    """Yield recall rows. Split key prefers sample_id, else user_id|drama_id fallback."""
+    emitted = 0
+    for path in recall_sample_files(warehouse_dir, dt):
+        with path.open(newline="", encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                sample_id = row.get("sample_id") or f"{row.get('user_id')}_{row.get('drama_id')}"
+                # Recall samples often lack rank split ids; map via prefix before _pos/_neg.
+                base_id = sample_id
+                for suffix in ("_pos", "_neg"):
+                    if sample_id.endswith(suffix):
+                        base_id = sample_id[: -len(suffix)]
+                        break
+                split = split_by_id.get(sample_id) or split_by_id.get(base_id) or "train"
+                if allowed_splits is not None and split not in allowed_splits:
+                    continue
+                yield row
+                emitted += 1
+                if max_rows > 0 and emitted >= max_rows:
+                    return
 
 def as_float(value: object, default: float = 0.0) -> float:
     try:

@@ -1,0 +1,108 @@
+{
+  "model_type": "ranker_deepfm",
+  "variant": "deepfm",
+  "feature_version": "step3-v1",
+  "dimension": 8192,
+  "embed_dim": 16,
+  "history_dim": null,
+  "history_max": null,
+  "item_buckets": null,
+  "tasks": [
+    "click",
+    "valid_play",
+    "finish"
+  ],
+  "params": 158889,
+  "training": {
+    "rows": 4271,
+    "epochs": 20,
+    "batch_size": 1024,
+    "learning_rate": 0.002,
+    "l2": 1e-05,
+    "row_stride": 1,
+    "experts": 4,
+    "positive_counts": {
+      "click": 1373,
+      "valid_play": 960,
+      "finish": 474
+    },
+    "epoch_losses": [
+      1.7876,
+      1.5982,
+      1.4178,
+      1.2832,
+      1.2143,
+      1.1837,
+      1.1528,
+      1.1143,
+      1.0828,
+      1.0639,
+      1.0478,
+      1.0347,
+      1.0252,
+      1.0152,
+      1.0068,
+      0.9975,
+      0.9878,
+      0.9776,
+      0.9668,
+      0.9552
+    ]
+  },
+  "splits": {
+    "valid": {
+      "rows": 900,
+      "tasks": {
+        "click": {
+          "auc": 0.5100904029708023,
+          "gauc": 0.492334494773519,
+          "logloss": 1.2816222841196856,
+          "positives": 271
+        },
+        "valid_play": {
+          "auc": 0.5457403391464113,
+          "gauc": 0.543719806763285,
+          "logloss": 0.8427039406415098,
+          "positives": 186
+        },
+        "finish": {
+          "auc": 0.4609646814137705,
+          "gauc": 0.4969630709426627,
+          "logloss": 0.6548777510637596,
+          "positives": 97
+        }
+      },
+      "diagnostics": {
+        "fm_term_std": 74.3161
+      }
+    },
+    "test": {
+      "rows": 829,
+      "tasks": {
+        "click": {
+          "auc": 0.5093665222366509,
+          "gauc": 0.515061295971979,
+          "logloss": 1.3667577347497346,
+          "positives": 287
+        },
+        "valid_play": {
+          "auc": 0.5240053820984067,
+          "gauc": 0.4916169648774022,
+          "logloss": 1.0227645217504844,
+          "positives": 212
+        },
+        "finish": {
+          "auc": 0.5045525761545179,
+          "gauc": 0.5407091888743264,
+          "logloss": 0.7266488646769175,
+          "positives": 108
+        }
+      },
+      "diagnostics": {
+        "fm_term_std": 73.9729
+      }
+    }
+  },
+  "model_version": "deepfm-20261203",
+  "trained_at": "2026-12-18T13:58:14+00:00"
+}

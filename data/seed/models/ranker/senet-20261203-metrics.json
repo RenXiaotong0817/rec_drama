@@ -1,0 +1,144 @@
+{
+  "model_type": "ranker_senet",
+  "variant": "senet",
+  "feature_version": "step3-v1",
+  "dimension": 8192,
+  "embed_dim": 16,
+  "history_dim": null,
+  "history_max": null,
+  "item_buckets": null,
+  "tasks": [
+    "click",
+    "valid_play",
+    "finish"
+  ],
+  "params": 139858,
+  "training": {
+    "rows": 4271,
+    "epochs": 20,
+    "batch_size": 1024,
+    "learning_rate": 0.002,
+    "l2": 1e-05,
+    "row_stride": 1,
+    "experts": 4,
+    "positive_counts": {
+      "click": 1373,
+      "valid_play": 960,
+      "finish": 474
+    },
+    "epoch_losses": [
+      0.6683,
+      0.6485,
+      0.6277,
+      0.6049,
+      0.5791,
+      0.5506,
+      0.524,
+      0.5085,
+      0.5069,
+      0.5066,
+      0.5034,
+      0.5019,
+      0.5019,
+      0.5017,
+      0.5011,
+      0.5008,
+      0.5007,
+      0.5005,
+      0.5003,
+      0.5001
+    ]
+  },
+  "splits": {
+    "valid": {
+      "rows": 900,
+      "tasks": {
+        "click": {
+          "auc": 0.5331809995365454,
+          "gauc": 0.4569396051103369,
+          "logloss": 0.6117818386055286,
+          "positives": 271
+        },
+        "valid_play": {
+          "auc": 0.5391742718592814,
+          "gauc": 0.48081435472739825,
+          "logloss": 0.5090334572092026,
+          "positives": 186
+        },
+        "finish": {
+          "auc": 0.5938811929491212,
+          "gauc": 0.5296161321671525,
+          "logloss": 0.3386111900643705,
+          "positives": 97
+        }
+      },
+      "diagnostics": {
+        "se_gate_mean": 0.5174,
+        "gate_task0": [
+          0.2454,
+          0.2618,
+          0.2821,
+          0.2107
+        ],
+        "gate_task1": [
+          0.1321,
+          0.2585,
+          0.2572,
+          0.3522
+        ],
+        "gate_task2": [
+          0.2077,
+          0.2737,
+          0.2812,
+          0.2374
+        ]
+      }
+    },
+    "test": {
+      "rows": 829,
+      "tasks": {
+        "click": {
+          "auc": 0.5149787212157836,
+          "gauc": 0.49810274372445995,
+          "logloss": 0.646460641664664,
+          "positives": 287
+        },
+        "valid_play": {
+          "auc": 0.5342420721078867,
+          "gauc": 0.5335321404903911,
+          "logloss": 0.5702850598210047,
+          "positives": 212
+        },
+        "finish": {
+          "auc": 0.5440296399034263,
+          "gauc": 0.4864788117081696,
+          "logloss": 0.38804115203615824,
+          "positives": 108
+        }
+      },
+      "diagnostics": {
+        "se_gate_mean": 0.5173,
+        "gate_task0": [
+          0.2453,
+          0.2615,
+          0.2821,
+          0.211
+        ],
+        "gate_task1": [
+          0.1318,
+          0.258,
+          0.2579,
+          0.3523
+        ],
+        "gate_task2": [
+          0.2082,
+          0.2739,
+          0.2805,
+          0.2374
+        ]
+      }
+    }
+  },
+  "model_version": "senet-20261203",
+  "trained_at": "2026-12-18T13:45:54+00:00"
+}

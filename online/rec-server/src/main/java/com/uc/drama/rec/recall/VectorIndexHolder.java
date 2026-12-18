@@ -62,7 +62,16 @@ public class VectorIndexHolder {
             String indexVersion,
             int dimension,
             HnswIndex hnswIndex,
-            BruteForceIndex bruteIndex) {
+            BruteForceIndex bruteIndex,
+            Map<String, double[]> itemVectors,
+            Map<String, double[]> userVectors,
+            String vectorSource) {
+
+        // genre one-hot vectors only have meaningful similarity when it is positive;
+        // learned embeddings (two_tower) are signed, so their worst hits still rank.
+        boolean dropNonPositiveScores() {
+            return "genre_onehot".equals(vectorSource);
+        }
     }
 
     @PostConstruct
@@ -143,6 +152,9 @@ public class VectorIndexHolder {
         if (slot == null) {
             return List.of();
         }
+        if (query.length != slot.dimension()) {
+            return List.of();
+        }
         String cacheKey = "vec:" + assignment.version() + ":" + topK + ":" + hashQuery(query);
         java.util.Optional<List<ScoredDrama>> cached = featureCache.get(cacheKey);
         if (cached.isPresent()) {
@@ -157,10 +169,59 @@ public class VectorIndexHolder {
             return List.of();
         }
         List<ScoredDrama> scored = hits.stream()
+                .filter(hit -> !slot.dropNonPositiveScores() || hit.score() > 0.0)
                 .map(hit -> new ScoredDrama(hit.id(), hit.score(), channel))
                 .collect(Collectors.toList());
         featureCache.put(cacheKey, scored);
         return scored;
+    }
+
+    public double[] userVector(String userId) {
+        if (!ready || userId == null) {
+            return null;
+        }
+        IndexSlot slot = slotFor(artifactRegistry.assign(userId).version());
+        if (slot == null || slot.userVectors().isEmpty()) {
+            return null;
+        }
+        return slot.userVectors().get(userId);
+    }
+
+    public double[] meanItemVectors(Iterable<String> dramaIds, String userId) {
+        if (!ready || dramaIds == null) {
+            return null;
+        }
+        IndexSlot slot = userId == null
+                ? slotFor(activeStableVersion)
+                : slotFor(artifactRegistry.assign(userId).version());
+        if (slot == null || slot.itemVectors().isEmpty()) {
+            return null;
+        }
+        double[] acc = null;
+        int count = 0;
+        for (String dramaId : dramaIds) {
+            double[] vec = slot.itemVectors().get(dramaId);
+            if (vec == null) {
+                continue;
+            }
+            if (acc == null) {
+                acc = new double[vec.length];
+            }
+            if (vec.length != acc.length) {
+                continue;
+            }
+            for (int i = 0; i < acc.length; i++) {
+                acc[i] += vec[i];
+            }
+            count++;
+        }
+        if (acc == null || count == 0) {
+            return null;
+        }
+        for (int i = 0; i < acc.length; i++) {
+            acc[i] /= count;
+        }
+        return BruteForceIndex.normalize(acc);
     }
 
     private IndexSlot slotFor(String version) {
@@ -177,16 +238,40 @@ public class VectorIndexHolder {
         Path versionDir = root.resolve(version);
         Path hnswPath = versionDir.resolve("hnsw_index.json");
         Path vectorsPath = versionDir.resolve("item_vectors.json");
+        Map<String, double[]> userVectors = readIdVectors(versionDir.resolve("user_vectors.json"));
+        String vectorSource = readVectorSource(versionDir.resolve("index_manifest.json"));
         if (Files.isRegularFile(hnswPath)) {
-            return loadHnsw(hnswPath);
+            return loadHnsw(hnswPath, userVectors, vectorSource);
         }
         if (Files.isRegularFile(vectorsPath)) {
-            return loadBruteFromVectors(vectorsPath, "local-brute-" + version);
+            return loadBruteFromVectors(
+                    vectorsPath, "local-brute-" + version, userVectors, vectorSource);
         }
         return null;
     }
 
-    private IndexSlot loadHnsw(Path path) throws IOException {
+    private String readVectorSource(Path path) throws IOException {
+        if (!Files.isRegularFile(path)) {
+            return "genre_onehot";
+        }
+        JsonNode node = objectMapper.readTree(path.toFile());
+        String source = node.path("vector_source").asText("");
+        return source.isBlank() ? "genre_onehot" : source;
+    }
+
+    private Map<String, double[]> readIdVectors(Path path) throws IOException {
+        if (!Files.isRegularFile(path)) {
+            return Map.of();
+        }
+        JsonNode node = objectMapper.readTree(path.toFile());
+        Map<String, double[]> vectors = new LinkedHashMap<>();
+        node.fields().forEachRemaining(entry ->
+                vectors.put(entry.getKey(), BruteForceIndex.normalize(readVector(entry.getValue()))));
+        return Map.copyOf(vectors);
+    }
+
+    private IndexSlot loadHnsw(
+            Path path, Map<String, double[]> userVectors, String vectorSource) throws IOException {
         JsonNode node = objectMapper.readTree(path.toFile());
         if (!"hnsw_v1".equals(node.path("format").asText())) {
             throw new IllegalStateException("unsupported hnsw format");
@@ -204,20 +289,46 @@ public class VectorIndexHolder {
         HnswIndex hnsw = new HnswIndex(ids, vectors, graph, efSearch);
         BruteForceIndex brute = new BruteForceIndex(ids, vectors);
         String type = "brute".equals(declaredType) ? "brute" : "hnsw";
-        return new IndexSlot(type, version, dim, hnsw, brute);
+        Map<String, double[]> itemVectors = new LinkedHashMap<>();
+        for (int i = 0; i < ids.size(); i++) {
+            itemVectors.put(ids.get(i), vectors[i]);
+        }
+        return new IndexSlot(
+                type,
+                version,
+                dim,
+                hnsw,
+                brute,
+                Map.copyOf(itemVectors),
+                userVectors,
+                vectorSource);
     }
 
-    private IndexSlot loadBruteFromVectors(Path path, String version) throws IOException {
+    private IndexSlot loadBruteFromVectors(
+            Path path,
+            String version,
+            Map<String, double[]> userVectors,
+            String vectorSource) throws IOException {
         JsonNode node = objectMapper.readTree(path.toFile());
         List<String> ids = new ArrayList<>();
         node.fieldNames().forEachRemaining(ids::add);
         ids.sort(String::compareTo);
         double[][] vectors = new double[ids.size()][];
+        Map<String, double[]> itemVectors = new LinkedHashMap<>();
         for (int i = 0; i < ids.size(); i++) {
             vectors[i] = BruteForceIndex.normalize(readVector(node.get(ids.get(i))));
+            itemVectors.put(ids.get(i), vectors[i]);
         }
         int dim = vectors.length == 0 ? 0 : vectors[0].length;
-        return new IndexSlot("brute", version, dim, null, new BruteForceIndex(ids, vectors));
+        return new IndexSlot(
+                "brute",
+                version,
+                dim,
+                null,
+                new BruteForceIndex(ids, vectors),
+                Map.copyOf(itemVectors),
+                userVectors,
+                vectorSource);
     }
 
     private static double[][] readVectors(JsonNode node, int expected) {

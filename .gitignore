@@ -4,9 +4,11 @@
 **/.gradle/
 **/*.log
 data/warehouse/
+data/experiments/
 data/load-tests/
 artifacts/*
 !artifacts/.gitkeep
 __pycache__/
 *.pyc
+*.pt
 .venv/

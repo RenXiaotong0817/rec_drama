@@ -1,0 +1,150 @@
+{
+  "model_type": "ranker_ppnet",
+  "variant": "ppnet",
+  "feature_version": "step3-v1",
+  "dimension": 8192,
+  "embed_dim": 16,
+  "history_dim": null,
+  "history_max": null,
+  "item_buckets": null,
+  "tasks": [
+    "click",
+    "valid_play",
+    "finish"
+  ],
+  "params": 274738,
+  "training": {
+    "rows": 4271,
+    "epochs": 20,
+    "batch_size": 1024,
+    "learning_rate": 0.002,
+    "l2": 1e-05,
+    "row_stride": 1,
+    "experts": 4,
+    "positive_counts": {
+      "click": 1373,
+      "valid_play": 960,
+      "finish": 474
+    },
+    "epoch_losses": [
+      0.7381,
+      0.719,
+      0.7,
+      0.6804,
+      0.6582,
+      0.6323,
+      0.6006,
+      0.5635,
+      0.5303,
+      0.5118,
+      0.5064,
+      0.5031,
+      0.5012,
+      0.5005,
+      0.4993,
+      0.4977,
+      0.4967,
+      0.4962,
+      0.4956,
+      0.4948
+    ]
+  },
+  "splits": {
+    "valid": {
+      "rows": 900,
+      "tasks": {
+        "click": {
+          "auc": 0.5066672924280912,
+          "gauc": 0.4253774680603947,
+          "logloss": 0.6123022143824219,
+          "positives": 271
+        },
+        "valid_play": {
+          "auc": 0.5115056775398331,
+          "gauc": 0.43474810213940646,
+          "logloss": 0.5105176018839919,
+          "positives": 186
+        },
+        "finish": {
+          "auc": 0.5647379029669667,
+          "gauc": 0.49549724651765464,
+          "logloss": 0.3389825724724901,
+          "positives": 97
+        }
+      },
+      "diagnostics": {
+        "pp_gate_exp0": 0.5275,
+        "pp_gate_exp1": 0.5295,
+        "pp_gate_exp2": 0.5337,
+        "pp_gate_exp3": 0.5428,
+        "gate_task0": [
+          0.1929,
+          0.3672,
+          0.1582,
+          0.2817
+        ],
+        "gate_task1": [
+          0.2271,
+          0.1936,
+          0.3374,
+          0.2419
+        ],
+        "gate_task2": [
+          0.1431,
+          0.2136,
+          0.1165,
+          0.5268
+        ]
+      }
+    },
+    "test": {
+      "rows": 829,
+      "tasks": {
+        "click": {
+          "auc": 0.5322846085603713,
+          "gauc": 0.518739054290718,
+          "logloss": 0.6462890770177683,
+          "positives": 287
+        },
+        "valid_play": {
+          "auc": 0.5562979725390661,
+          "gauc": 0.5443008614976805,
+          "logloss": 0.5690227010755797,
+          "positives": 212
+        },
+        "finish": {
+          "auc": 0.5745877639081522,
+          "gauc": 0.47441386340468905,
+          "logloss": 0.3846558073151492,
+          "positives": 108
+        }
+      },
+      "diagnostics": {
+        "pp_gate_exp0": 0.5276,
+        "pp_gate_exp1": 0.53,
+        "pp_gate_exp2": 0.5339,
+        "pp_gate_exp3": 0.5431,
+        "gate_task0": [
+          0.1918,
+          0.3674,
+          0.1576,
+          0.2832
+        ],
+        "gate_task1": [
+          0.2262,
+          0.1941,
+          0.337,
+          0.2428
+        ],
+        "gate_task2": [
+          0.1426,
+          0.2149,
+          0.1165,
+          0.5261
+        ]
+      }
+    }
+  },
+  "model_version": "ppnet-20261203",
+  "trained_at": "2026-12-18T14:31:46+00:00"
+}

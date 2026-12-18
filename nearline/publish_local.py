@@ -175,6 +175,17 @@ def main() -> None:
         help="optional prebuilt hnsw_index.json; otherwise built from item vectors",
     )
     parser.add_argument(
+        "--item-vectors",
+        type=Path,
+        help="optional item_vectors.json (e.g. two-tower export); "
+        "otherwise genre one-hot vectors from dramas.csv",
+    )
+    parser.add_argument(
+        "--user-vectors",
+        type=Path,
+        help="optional user_vectors.json (same dim as item vectors) for online vector recall",
+    )
+    parser.add_argument(
         "--generative-dir",
         type=Path,
         help="optional dir with title_embeddings/semantic_ids/generative_manifest; "
@@ -207,13 +218,24 @@ def main() -> None:
     users = read_csv(data_dir / "users.csv")
     episodes = read_csv(data_dir / "episodes.csv")
 
-    vectors: dict[str, list[float]] = {}
-    for drama in dramas:
-        vector = [0.0] * (len(GENRES) + 1)
-        if drama["genre"] in GENRES:
-            vector[GENRES.index(drama["genre"])] = 1.0
-        vector[-1] = 0.4 * float(drama["heat_prior"])
-        vectors[drama["drama_id"]] = [round(value, 6) for value in vector]
+    vector_source = "genre_onehot"
+    if args.item_vectors is not None:
+        item_src = args.item_vectors.resolve()
+        if not item_src.is_file():
+            raise SystemExit(f"item vectors not found: {item_src}")
+        raw_vectors = read_json(item_src)
+        if not isinstance(raw_vectors, dict) or not raw_vectors:
+            raise SystemExit("item vectors must be a non-empty JSON object id -> vector")
+        vectors = {str(k): [float(x) for x in v] for k, v in raw_vectors.items()}
+        vector_source = "two_tower"
+    else:
+        vectors = {}
+        for drama in dramas:
+            vector = [0.0] * (len(GENRES) + 1)
+            if drama["genre"] in GENRES:
+                vector[GENRES.index(drama["genre"])] = 1.0
+            vector[-1] = 0.4 * float(drama["heat_prior"])
+            vectors[drama["drama_id"]] = [round(value, 6) for value in vector]
 
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -255,6 +277,7 @@ def main() -> None:
         "dimension": int(hnsw_index.get("dimension") or (len(GENRES) + 1)),
         "drama_count": len(dramas),
         "genres": GENRES,
+        "vector_source": vector_source,
         "built_at": now,
         "M": hnsw_index.get("M"),
         "ef_search": hnsw_index.get("ef_search"),
@@ -262,6 +285,31 @@ def main() -> None:
     }
     write_json(version_dir / "index_manifest.json", index_manifest)
     write_json(version_dir / "item_vectors.json", vectors)
+
+    user_vectors_info = None
+    if args.user_vectors is not None:
+        user_src = args.user_vectors.resolve()
+        if not user_src.is_file():
+            raise SystemExit(f"user vectors not found: {user_src}")
+        user_vectors = read_json(user_src)
+        if not isinstance(user_vectors, dict) or not user_vectors:
+            raise SystemExit("user vectors must be a non-empty JSON object id -> vector")
+        first_item_dim = len(next(iter(vectors.values())))
+        bad = [
+            uid
+            for uid, vec in user_vectors.items()
+            if not isinstance(vec, list) or len(vec) != first_item_dim
+        ]
+        if bad:
+            raise SystemExit(
+                f"user vectors dim mismatch vs item vectors ({first_item_dim}); "
+                f"examples: {bad[:3]}"
+            )
+        write_json(version_dir / "user_vectors.json", user_vectors)
+        user_vectors_info = {
+            "user_count": len(user_vectors),
+            "dimension": first_item_dim,
+        }
 
     feature_schema = {
         "version": "v1",
@@ -368,6 +416,8 @@ def main() -> None:
         artifact_names.append("rank_model.json")
     if decision_model_info is not None:
         artifact_names.append("decision_model.json")
+    if user_vectors_info is not None:
+        artifact_names.append("user_vectors.json")
     checksums = {
         name: sha256(version_dir / name)
         for name in artifact_names
@@ -395,6 +445,7 @@ def main() -> None:
             "index_type": index_type,
             "dimension": index_manifest["dimension"],
             "drama_count": index_manifest["drama_count"],
+            "vector_source": vector_source,
             "sha256": checksums["hnsw_index.json"],
         },
         "generative": {
@@ -405,6 +456,11 @@ def main() -> None:
             "sha256": checksums["generative_manifest.json"],
         },
     }
+    if user_vectors_info is not None:
+        manifest["user_vectors"] = {
+            **user_vectors_info,
+            "sha256": checksums["user_vectors.json"],
+        }
     if rank_model_info is not None:
         manifest["rank_model"] = {**rank_model_info, "sha256": checksums["rank_model.json"]}
     if decision_model_info is not None:

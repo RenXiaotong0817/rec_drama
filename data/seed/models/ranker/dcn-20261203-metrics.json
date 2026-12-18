@@ -1,0 +1,104 @@
+{
+  "model_type": "ranker_dcn",
+  "variant": "dcn",
+  "feature_version": "step3-v1",
+  "dimension": 8192,
+  "embed_dim": 16,
+  "history_dim": null,
+  "history_max": null,
+  "item_buckets": null,
+  "tasks": [
+    "click",
+    "valid_play",
+    "finish"
+  ],
+  "params": 159686,
+  "training": {
+    "rows": 4271,
+    "epochs": 20,
+    "batch_size": 1024,
+    "learning_rate": 0.002,
+    "l2": 1e-05,
+    "row_stride": 1,
+    "experts": 4,
+    "positive_counts": {
+      "click": 1373,
+      "valid_play": 960,
+      "finish": 474
+    },
+    "epoch_losses": [
+      0.7218,
+      0.6956,
+      0.6699,
+      0.6412,
+      0.6123,
+      0.5922,
+      0.5848,
+      0.5724,
+      0.5559,
+      0.5403,
+      0.5237,
+      0.5092,
+      0.5023,
+      0.5022,
+      0.5029,
+      0.5017,
+      0.5004,
+      0.4997,
+      0.4994,
+      0.4991
+    ]
+  },
+  "splits": {
+    "valid": {
+      "rows": 900,
+      "tasks": {
+        "click": {
+          "auc": 0.5242404331833461,
+          "gauc": 0.4909698025551684,
+          "logloss": 0.6112642379233743,
+          "positives": 271
+        },
+        "valid_play": {
+          "auc": 0.5275857654889913,
+          "gauc": 0.49102829537612136,
+          "logloss": 0.509078177719174,
+          "positives": 186
+        },
+        "finish": {
+          "auc": 0.5792967095043073,
+          "gauc": 0.5696712018140591,
+          "logloss": 0.3388968150136474,
+          "positives": 97
+        }
+      },
+      "diagnostics": {}
+    },
+    "test": {
+      "rows": 829,
+      "tasks": {
+        "click": {
+          "auc": 0.5230723735808787,
+          "gauc": 0.5323117338003501,
+          "logloss": 0.6463381699146705,
+          "positives": 287
+        },
+        "valid_play": {
+          "auc": 0.52889819883184,
+          "gauc": 0.5529821073558647,
+          "logloss": 0.5722838366594473,
+          "positives": 212
+        },
+        "finish": {
+          "auc": 0.5602622386602969,
+          "gauc": 0.4543104703655163,
+          "logloss": 0.38530425130655216,
+          "positives": 108
+        }
+      },
+      "diagnostics": {}
+    }
+  },
+  "model_version": "dcn-20261203",
+  "trained_at": "2026-12-18T13:58:16+00:00"
+}

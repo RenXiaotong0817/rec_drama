@@ -1,4 +1,4 @@
-.PHONY: seed pipeline publish build run demo smoke verify release rollback ci load-test train evaluate gate rank-train rank-export canary-drill compose
+.PHONY: seed pipeline publish build run demo smoke verify release rollback ci load-test train evaluate gate rank-train rank-export canary-drill compose two-tower evaluate-recall publish-v2 gen-index mmoe
 
 DT ?= 20261203
 PORT ?= 8080
@@ -21,6 +21,23 @@ SEED_MODEL_VERSION ?= seed-online-$(DT)
 SEED_MODEL_OUT ?= $(SEED_MODEL_DIR)/$(SEED_MODEL_VERSION).json
 RANK_MODEL_OUT ?= $(SEED_MODEL_DIR)/rank_model.json
 DECISION_MODEL_OUT ?= $(SEED_MODEL_DIR)/decision_model.json
+TWO_TOWER_OUT ?= $(SEED_MODEL_DIR)/two_tower
+TWO_TOWER_VERSION ?= two-tower-$(DT)
+TWO_TOWER_DIM ?= 32
+TWO_TOWER_EPOCHS ?= 3
+TWO_TOWER_LR ?= 1e-3
+TWO_TOWER_LOSS ?= softmax
+TWO_TOWER_BATCH ?= 256
+GEN_OUT ?= $(SEED_MODEL_DIR)/generative
+RECALL_METRICS_OUT ?= $(WAREHOUSE_DIR)/metrics/$(TWO_TOWER_VERSION)-$(TRAIN_DT)-recall.json
+V2_VERSION ?= v2-$(DT)
+MMOE_OUT ?= $(SEED_MODEL_DIR)/mmoe
+MMOE_VERSION ?= mmoe-$(DT)
+MMOE_EXPERTS ?= 4
+MMOE_VARIANT ?= mmoe
+MMOE_EPOCHS ?= 30
+MMOE_LR ?= 3e-3
+MMOE_BATCH ?= 1024
 
 seed:
 	python3 scripts/generate_seed.py
@@ -111,6 +128,60 @@ rank-export:
 		--dt $(DT) \
 		--out $(RANK_MODEL_OUT) \
 		--serving-model-version $(SEED_MODEL_VERSION)
+
+two-tower:
+	python3 train/two_tower.py \
+		--data-dir data/seed \
+		--warehouse-dir $(WAREHOUSE_DIR) \
+		--dt $(TRAIN_DT) \
+		--out-dir $(TWO_TOWER_OUT) \
+		--model-version $(TWO_TOWER_VERSION) \
+		--dim $(TWO_TOWER_DIM) \
+		--epochs $(TWO_TOWER_EPOCHS) \
+		--loss $(TWO_TOWER_LOSS) \
+		--batch-size $(TWO_TOWER_BATCH) \
+		--learning-rate $(TWO_TOWER_LR)
+
+evaluate-recall:
+	python3 train/evaluate_recall.py \
+		--data-dir data/seed \
+		--warehouse-dir $(WAREHOUSE_DIR) \
+		--dt $(TRAIN_DT) \
+		--item-vectors $(TWO_TOWER_OUT)/item_vectors.json \
+		--user-vectors $(TWO_TOWER_OUT)/user_vectors.json \
+		--out $(RECALL_METRICS_OUT) \
+		--compare-genre-baseline \
+		--compare-popularity-baseline
+
+publish-v2:
+	python3 nearline/publish_local.py \
+		--version $(V2_VERSION) \
+		--data-dir data/seed \
+		--warehouse-dir $(WAREHOUSE_DIR) \
+		--dt $(TRAIN_DT) \
+		--rank-model $(RANK_MODEL_OUT) \
+		--item-vectors $(TWO_TOWER_OUT)/item_vectors.json \
+		--user-vectors $(TWO_TOWER_OUT)/user_vectors.json \
+		--generative-dir $(GEN_OUT)
+
+gen-index:
+	python3 nearline/build_generative_index.py \
+		--data-dir data/seed \
+		--version gen-$(DT) \
+		--out-dir $(GEN_OUT)
+
+mmoe:
+	python3 train/mmoe.py \
+		--data-dir data/seed \
+		--warehouse-dir $(WAREHOUSE_DIR) \
+		--dt $(TRAIN_DT) \
+		--out-dir $(MMOE_OUT) \
+		--model-version $(MMOE_VERSION) \
+		--experts $(MMOE_EXPERTS) \
+		--variant $(MMOE_VARIANT) \
+		--epochs $(MMOE_EPOCHS) \
+		--batch-size $(MMOE_BATCH) \
+		--learning-rate $(MMOE_LR)
 
 canary-drill:
 	bash scripts/canary_drill.sh

@@ -80,11 +80,11 @@ final class HnswIndex {
             }
         }
 
+        // Learned embeddings have signed cosines, so keep every neighbor and let
+        // the caller decide whether non-positive scores are meaningful.
         List<BruteForceIndex.Hit> hits = new ArrayList<>();
         for (Node node : top) {
-            if (node.score() > 0.0) {
-                hits.add(new BruteForceIndex.Hit(ids.get(node.index()), node.score()));
-            }
+            hits.add(new BruteForceIndex.Hit(ids.get(node.index()), node.score()));
         }
         hits.sort(Comparator.comparingDouble(BruteForceIndex.Hit::score).reversed()
                 .thenComparing(BruteForceIndex.Hit::id));

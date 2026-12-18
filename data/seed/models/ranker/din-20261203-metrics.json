@@ -1,0 +1,110 @@
+{
+  "model_type": "ranker_din",
+  "variant": "din",
+  "feature_version": "step3-v1",
+  "dimension": 8192,
+  "embed_dim": 16,
+  "history_dim": 8,
+  "history_max": 16,
+  "item_buckets": 16384,
+  "tasks": [
+    "click",
+    "valid_play",
+    "finish"
+  ],
+  "params": 264590,
+  "training": {
+    "rows": 4271,
+    "epochs": 20,
+    "batch_size": 1024,
+    "learning_rate": 0.002,
+    "l2": 1e-05,
+    "row_stride": 1,
+    "experts": 4,
+    "positive_counts": {
+      "click": 1373,
+      "valid_play": 960,
+      "finish": 474
+    },
+    "epoch_losses": [
+      0.7225,
+      0.6912,
+      0.6578,
+      0.6211,
+      0.5816,
+      0.545,
+      0.5217,
+      0.5139,
+      0.5098,
+      0.5057,
+      0.5038,
+      0.5034,
+      0.5026,
+      0.5014,
+      0.5005,
+      0.4999,
+      0.4995,
+      0.499,
+      0.4985,
+      0.498
+    ]
+  },
+  "splits": {
+    "valid": {
+      "rows": 900,
+      "tasks": {
+        "click": {
+          "auc": 0.4991552220768631,
+          "gauc": 0.4547619047619047,
+          "logloss": 0.6134465286929939,
+          "positives": 271
+        },
+        "valid_play": {
+          "auc": 0.508233938736785,
+          "gauc": 0.5163906142167013,
+          "logloss": 0.5137327177437809,
+          "positives": 186
+        },
+        "finish": {
+          "auc": 0.5525798872783761,
+          "gauc": 0.5281827016520894,
+          "logloss": 0.34120106602642053,
+          "positives": 97
+        }
+      },
+      "diagnostics": {
+        "attention_last_pos": 0.0612,
+        "attention_recency_share": 0.2498
+      }
+    },
+    "test": {
+      "rows": 829,
+      "tasks": {
+        "click": {
+          "auc": 0.5155572984301272,
+          "gauc": 0.4995329830706363,
+          "logloss": 0.6478180642372712,
+          "positives": 287
+        },
+        "valid_play": {
+          "auc": 0.5364591296902236,
+          "gauc": 0.5246520874751491,
+          "logloss": 0.5738272368543342,
+          "positives": 212
+        },
+        "finish": {
+          "auc": 0.526005547850208,
+          "gauc": 0.49209261686325906,
+          "logloss": 0.39200479957342965,
+          "positives": 108
+        }
+      },
+      "diagnostics": {
+        "attention_last_pos": 0.0551,
+        "attention_recency_share": 0.2332
+      }
+    }
+  },
+  "model_version": "din-20261203",
+  "trained_at": "2026-12-18T13:45:56+00:00"
+}

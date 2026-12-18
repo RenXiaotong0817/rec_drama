@@ -17,10 +17,17 @@ import urllib.request
 from pathlib import Path
 
 HASH_DIM = 64
+CHAR_NGRAM_DIM = 64
 SEMANTIC_LEVELS = 3
 CODEBOOK_SIZE = 64
 FNV_OFFSET = 1469598103934665603
 FNV_PRIME = 1099511628211
+ALLOWED_SOURCES = {
+    "local_hash",
+    "local_char_ngram",
+    "embedding_api",
+    "sentence_transformers",
+}
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -54,6 +61,58 @@ def hash_embed_text(text: str, dim: int = HASH_DIM) -> list[float]:
             sign = 1.0 if (fnv1a(f"sign:{salt}:{token}") & 1) == 0 else -1.0
             vector[bucket] += sign
     return l2_normalize(vector)
+
+
+def char_ngram_embed_text(text: str, dim: int = CHAR_NGRAM_DIM) -> list[float]:
+    """Deterministic char 2/3-gram hashing — better for CJK titles than whitespace tokens."""
+    vector = [0.0] * dim
+    normalized = (text or "").replace("|", " ").strip() or "empty"
+    chars = list(normalized)
+    grams: list[str] = []
+    for n in (2, 3):
+        if len(chars) < n:
+            continue
+        for i in range(len(chars) - n + 1):
+            grams.append("".join(chars[i : i + n]))
+    if not grams:
+        grams = [normalized]
+    for gram in grams:
+        for salt in range(2):
+            bucket = fnv1a(f"ng:{salt}:{gram}") % dim
+            sign = 1.0 if (fnv1a(f"ngsign:{salt}:{gram}") & 1) == 0 else -1.0
+            vector[bucket] += sign
+    return l2_normalize(vector)
+
+
+def embed_via_sentence_transformers(
+    texts: list[str], allow_download: bool = False
+) -> list[list[float]] | None:
+    try:
+        from sentence_transformers import SentenceTransformer  # type: ignore
+    except ImportError:
+        return None
+    model_name = (
+        os.environ.get("REC_SENTENCE_TRANSFORMER_MODEL")
+        or "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    ).strip()
+    def _load(offline: bool) -> SentenceTransformer:
+        return SentenceTransformer(model_name, local_files_only=offline)
+
+    # 先试本地缓存：默认模式不联网；即使显式允许下载也先复用缓存，
+    # 避免「模型已缓存但 huggingface.co 不可达」时每次启动都挂到超时。
+    model = None
+    try:
+        model = _load(True)
+    except Exception:
+        if allow_download:
+            try:
+                model = _load(False)
+            except Exception:
+                model = None
+    if model is None:
+        return None
+    vectors = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+    return [l2_normalize([float(x) for x in row]) for row in vectors]
 
 
 def api_configured() -> tuple[str, str, str] | None:
@@ -134,16 +193,32 @@ def build(data_dir: Path, version: str) -> dict:
     texts = [f"{row.get('title', '')}|{row.get('genre', '')}" for row in dramas]
     ids = [row["drama_id"] for row in dramas]
 
-    source = "local_hash"
-    model_name = "local_hash_v1"
+    # Preference: explicit API env → optional sentence-transformers → local_char_ngram.
+    force = (os.environ.get("REC_EMBEDDING_BACKEND") or "").strip().lower()
+    source = "local_char_ngram"
+    model_name = "local_char_ngram_v1"
     api_error = None
     embeddings: dict[str, list[float]]
 
     cfg = api_configured()
-    if cfg is not None:
+    used = False
+    if force in {"local_hash", "hash"}:
+        embeddings = {
+            drama_id: [round(v, 8) for v in hash_embed_text(text)]
+            for drama_id, text in zip(ids, texts)
+        }
+        source = "local_hash"
+        model_name = "local_hash_v1"
+        used = True
+    elif force in {"local_char_ngram", "char_ngram", "ngram"}:
+        embeddings = {
+            drama_id: [round(v, 8) for v in char_ngram_embed_text(text)]
+            for drama_id, text in zip(ids, texts)
+        }
+        used = True
+    elif cfg is not None and force in {"", "auto", "api", "embedding_api"}:
         base, key, model = cfg
         try:
-            # Batch in chunks to avoid oversized payloads.
             vectors: list[list[float]] = []
             chunk = 32
             for i in range(0, len(texts), chunk):
@@ -154,19 +229,31 @@ def build(data_dir: Path, version: str) -> dict:
             }
             source = "embedding_api"
             model_name = model
+            used = True
         except (urllib.error.URLError, TimeoutError, RuntimeError, json.JSONDecodeError, KeyError) as exc:
             api_error = str(exc)
+    if not used and force in {"", "auto", "sentence_transformers", "st"}:
+        st_vectors = embed_via_sentence_transformers(
+            texts, allow_download=force in {"sentence_transformers", "st"}
+        )
+        if st_vectors is not None:
             embeddings = {
-                drama_id: [round(v, 8) for v in hash_embed_text(text)]
-                for drama_id, text in zip(ids, texts)
+                drama_id: [round(v, 8) for v in vec]
+                for drama_id, vec in zip(ids, st_vectors)
             }
-            source = "local_hash"
-            model_name = "local_hash_v1"
-    else:
+            source = "sentence_transformers"
+            model_name = (
+                os.environ.get("REC_SENTENCE_TRANSFORMER_MODEL")
+                or "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+            )
+            used = True
+    if not used:
         embeddings = {
-            drama_id: [round(v, 8) for v in hash_embed_text(text)]
+            drama_id: [round(v, 8) for v in char_ngram_embed_text(text)]
             for drama_id, text in zip(ids, texts)
         }
+        source = "local_char_ngram"
+        model_name = "local_char_ngram_v1"
 
     dim = len(next(iter(embeddings.values())))
     codebooks = [build_codebook(level, dim) for level in range(SEMANTIC_LEVELS)]
@@ -190,7 +277,9 @@ def build(data_dir: Path, version: str) -> dict:
         "drama_count": len(embeddings),
         "semantic_levels": SEMANTIC_LEVELS,
         "codebook_size": CODEBOOK_SIZE,
-        "hash_algorithm": "fnv1a_multi_bucket_v1",
+        "hash_algorithm": "fnv1a_char_ngram_v1"
+        if source == "local_char_ngram"
+        else "fnv1a_multi_bucket_v1",
     }
     if api_error:
         manifest["api_error"] = api_error

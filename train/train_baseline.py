@@ -42,6 +42,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--learning-rate", type=float, default=0.05)
     parser.add_argument("--l2", type=float, default=1e-6)
     parser.add_argument("--max-rows", type=int, default=0, help="0 means all training rows")
+    parser.add_argument(
+        "--row-stride",
+        type=int,
+        default=1,
+        help="subsample every Nth row (keeps user diversity on user-grouped partitions)",
+    )
     args = parser.parse_args()
     if args.feature_dim <= 0:
         parser.error("--feature-dim must be positive")
@@ -53,6 +59,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("--l2 cannot be negative")
     if args.max_rows < 0:
         parser.error("--max-rows cannot be negative")
+    if args.row_stride <= 0:
+        parser.error("--row-stride must be positive")
     return args
 
 
@@ -84,6 +92,7 @@ def main() -> int:
             split_by_id,
             allowed_splits={"train"},
             max_rows=args.max_rows,
+            stride=args.row_stride,
         ):
             features = hashed_features(row, args.feature_dim)
             epoch_rows += 1

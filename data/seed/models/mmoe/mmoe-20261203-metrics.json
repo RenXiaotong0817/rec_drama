@@ -1,0 +1,126 @@
+{
+  "model_version": "mmoe-20261203",
+  "model_type": "mmoe_multitask",
+  "variant": "mmoe",
+  "feature_version": "step3-v1",
+  "dimension": 8192,
+  "tasks": [
+    "click",
+    "valid_play",
+    "finish"
+  ],
+  "training": {
+    "rows": 4271,
+    "epochs": 30,
+    "learning_rate": 0.003,
+    "batch_size": 1024,
+    "row_stride": 1,
+    "experts": 4,
+    "embed_dim": 16,
+    "positive_counts": {
+      "click": 1373,
+      "valid_play": 960,
+      "finish": 474
+    }
+  },
+  "splits": {
+    "valid": {
+      "rows": 900,
+      "tasks": {
+        "click": {
+          "rows": 900,
+          "positives": 271,
+          "auc": 0.5361670548343004,
+          "gauc": 0.48028455284552846,
+          "logloss": 0.6102467579257069,
+          "mean_prediction": 0.3132018021411366
+        },
+        "valid_play": {
+          "rows": 900,
+          "positives": 186,
+          "auc": 0.5514178789795489,
+          "gauc": 0.504623878536922,
+          "logloss": 0.5069851923146382,
+          "mean_prediction": 0.21994514518313937
+        },
+        "finish": {
+          "rows": 900,
+          "positives": 97,
+          "auc": 0.6286092103067107,
+          "gauc": 0.5869776482021379,
+          "logloss": 0.3295070014727804,
+          "mean_prediction": 0.10790367262955342
+        }
+      },
+      "gate_usage": {
+        "click": [
+          0.2754,
+          0.3002,
+          0.2028,
+          0.2216
+        ],
+        "valid_play": [
+          0.1287,
+          0.3788,
+          0.2665,
+          0.226
+        ],
+        "finish": [
+          0.124,
+          0.5379,
+          0.2176,
+          0.1206
+        ]
+      }
+    },
+    "test": {
+      "rows": 829,
+      "tasks": {
+        "click": {
+          "rows": 829,
+          "positives": 287,
+          "auc": 0.5560062743484577,
+          "gauc": 0.540396964389959,
+          "logloss": 0.6434410063050996,
+          "mean_prediction": 0.312847732922424
+        },
+        "valid_play": {
+          "rows": 829,
+          "positives": 212,
+          "auc": 0.5779333965322161,
+          "gauc": 0.5606030483764082,
+          "logloss": 0.5664902683646312,
+          "mean_prediction": 0.21920645445477402
+        },
+        "finish": {
+          "rows": 829,
+          "positives": 108,
+          "auc": 0.6073675964452664,
+          "gauc": 0.5402795980777633,
+          "logloss": 0.3840913725173258,
+          "mean_prediction": 0.10642115565958299
+        }
+      },
+      "gate_usage": {
+        "click": [
+          0.2748,
+          0.3005,
+          0.2022,
+          0.2224
+        ],
+        "valid_play": [
+          0.1286,
+          0.3784,
+          0.2672,
+          0.2257
+        ],
+        "finish": [
+          0.1246,
+          0.5394,
+          0.2156,
+          0.1203
+        ]
+      }
+    }
+  }
+}

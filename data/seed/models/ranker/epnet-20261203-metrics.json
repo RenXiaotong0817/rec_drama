@@ -1,0 +1,144 @@
+{
+  "model_type": "ranker_epnet",
+  "variant": "epnet",
+  "feature_version": "step3-v1",
+  "dimension": 8192,
+  "embed_dim": 16,
+  "history_dim": null,
+  "history_max": null,
+  "item_buckets": null,
+  "tasks": [
+    "click",
+    "valid_play",
+    "finish"
+  ],
+  "params": 270930,
+  "training": {
+    "rows": 4271,
+    "epochs": 20,
+    "batch_size": 1024,
+    "learning_rate": 0.002,
+    "l2": 1e-05,
+    "row_stride": 1,
+    "experts": 4,
+    "positive_counts": {
+      "click": 1373,
+      "valid_play": 960,
+      "finish": 474
+    },
+    "epoch_losses": [
+      0.6794,
+      0.661,
+      0.64,
+      0.6155,
+      0.5859,
+      0.5522,
+      0.5223,
+      0.5083,
+      0.5068,
+      0.5043,
+      0.5023,
+      0.5019,
+      0.5013,
+      0.5003,
+      0.4998,
+      0.4996,
+      0.4992,
+      0.4988,
+      0.4983,
+      0.4978
+    ]
+  },
+  "splits": {
+    "valid": {
+      "rows": 900,
+      "tasks": {
+        "click": {
+          "auc": 0.5200605424178248,
+          "gauc": 0.4538037166085946,
+          "logloss": 0.6117274809962471,
+          "positives": 271
+        },
+        "valid_play": {
+          "auc": 0.5295397728984067,
+          "gauc": 0.47170462387853684,
+          "logloss": 0.5085869946885234,
+          "positives": 186
+        },
+        "finish": {
+          "auc": 0.5952292305914676,
+          "gauc": 0.5291707159054098,
+          "logloss": 0.3371769436292647,
+          "positives": 97
+        }
+      },
+      "diagnostics": {
+        "ep_gate_mean": 0.583,
+        "gate_task0": [
+          0.2506,
+          0.2457,
+          0.2332,
+          0.2705
+        ],
+        "gate_task1": [
+          0.1997,
+          0.2689,
+          0.2041,
+          0.3272
+        ],
+        "gate_task2": [
+          0.3299,
+          0.2128,
+          0.2171,
+          0.2402
+        ]
+      }
+    },
+    "test": {
+      "rows": 829,
+      "tasks": {
+        "click": {
+          "auc": 0.5222109363950782,
+          "gauc": 0.5282837127845883,
+          "logloss": 0.6461316652005824,
+          "positives": 287
+        },
+        "valid_play": {
+          "auc": 0.554218525427357,
+          "gauc": 0.5368455931080185,
+          "logloss": 0.5698388921698331,
+          "positives": 212
+        },
+        "finish": {
+          "auc": 0.5753711409051215,
+          "gauc": 0.4568152031454783,
+          "logloss": 0.3859111682815344,
+          "positives": 108
+        }
+      },
+      "diagnostics": {
+        "ep_gate_mean": 0.5832,
+        "gate_task0": [
+          0.251,
+          0.2459,
+          0.2321,
+          0.271
+        ],
+        "gate_task1": [
+          0.1988,
+          0.2693,
+          0.204,
+          0.3279
+        ],
+        "gate_task2": [
+          0.3307,
+          0.2129,
+          0.2171,
+          0.2393
+        ]
+      }
+    }
+  },
+  "model_version": "epnet-20261203",
+  "trained_at": "2026-12-18T14:31:44+00:00"
+}

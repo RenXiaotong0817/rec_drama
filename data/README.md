@@ -1,6 +1,12 @@
 # data/
 
-本交接仓**只带**可复现的本地小样本 `seed/`。公开数据集和历史实验目录不纳入，避免仓库膨胀；优化模型时请自行准备数据。
+本交接仓**只带**可复现的本地小样本 `seed/`。公开数据集**不拷进本仓**（方便 git）；本机可外链引用：
+
+```text
+/Users/rxt/Desktop/work/rec_system/data/public
+```
+
+KuaiRec 训练实验步骤见 [docs/run/run2kr2.md](../docs/run/run2kr2.md)。适配产物写在 `data/experiments/`（gitignore）。
 
 ## seed/
 

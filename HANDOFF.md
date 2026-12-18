@@ -51,7 +51,16 @@ RecommendController
 
 入口：`online/rec-server/src/main/java/com/uc/drama/rec/`。
 
-生成式召回只保留插件位与 Mock，不宣称已上线 LLM 召回。
+当前默认「模型」水平（细节见 [docs/version/v1.md](docs/version/v1.md) §2.1）：
+
+| 阶段 | 现在是什么 |
+|------|------------|
+| 召回 | 规则为主；vector=本地向量近邻（非双塔）；generative=哈希 embedding 插件（非真 LLM） |
+| 粗排 | 规则合并/截断，无独立模型 |
+| 精排 | hashed 多任务 LR（有 artifact）或 P0 规则打分；融合用实验权重或线性 decision |
+| 重排 | 业务规则，无模型 |
+
+生成式召回只保留插件位与 Mock，不宣称已上线 LLM 召回。当前实现是 **Embedding 近邻**（非自回归生成）；Embedding vs 生成式原理与选型见 [docs/version/v2.md §5.5](docs/version/v2.md)。
 
 ## Artifact 契约
 

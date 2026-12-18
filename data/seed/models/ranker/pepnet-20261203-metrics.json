@@ -1,0 +1,152 @@
+{
+  "model_type": "ranker_pepnet",
+  "variant": "pepnet",
+  "feature_version": "step3-v1",
+  "dimension": 8192,
+  "embed_dim": 16,
+  "history_dim": null,
+  "history_max": null,
+  "item_buckets": null,
+  "tasks": [
+    "click",
+    "valid_play",
+    "finish"
+  ],
+  "params": 275282,
+  "training": {
+    "rows": 4271,
+    "epochs": 20,
+    "batch_size": 1024,
+    "learning_rate": 0.002,
+    "l2": 1e-05,
+    "row_stride": 1,
+    "experts": 4,
+    "positive_counts": {
+      "click": 1373,
+      "valid_play": 960,
+      "finish": 474
+    },
+    "epoch_losses": [
+      0.6903,
+      0.676,
+      0.6623,
+      0.6486,
+      0.6345,
+      0.6197,
+      0.6031,
+      0.5828,
+      0.5592,
+      0.5368,
+      0.5221,
+      0.5134,
+      0.5046,
+      0.4994,
+      0.4981,
+      0.4977,
+      0.4969,
+      0.4957,
+      0.4945,
+      0.4935
+    ]
+  },
+  "splits": {
+    "valid": {
+      "rows": 900,
+      "tasks": {
+        "click": {
+          "auc": 0.504508415513408,
+          "gauc": 0.4341463414634146,
+          "logloss": 0.612753676913524,
+          "positives": 271
+        },
+        "valid_play": {
+          "auc": 0.513726996174814,
+          "gauc": 0.4505866114561766,
+          "logloss": 0.510107780663302,
+          "positives": 186
+        },
+        "finish": {
+          "auc": 0.5617208663388581,
+          "gauc": 0.44454972465176545,
+          "logloss": 0.33901534608529205,
+          "positives": 97
+        }
+      },
+      "diagnostics": {
+        "ep_gate_mean": 0.6414,
+        "pp_gate_exp0": 0.5466,
+        "pp_gate_exp1": 0.5326,
+        "pp_gate_exp2": 0.5311,
+        "pp_gate_exp3": 0.5445,
+        "gate_task0": [
+          0.2214,
+          0.3486,
+          0.2214,
+          0.2085
+        ],
+        "gate_task1": [
+          0.3368,
+          0.2556,
+          0.1999,
+          0.2078
+        ],
+        "gate_task2": [
+          0.3861,
+          0.2691,
+          0.182,
+          0.1629
+        ]
+      }
+    },
+    "test": {
+      "rows": 829,
+      "tasks": {
+        "click": {
+          "auc": 0.537986808439513,
+          "gauc": 0.5376824284880326,
+          "logloss": 0.6464621617375532,
+          "positives": 287
+        },
+        "valid_play": {
+          "auc": 0.5607015075991559,
+          "gauc": 0.5441351888667992,
+          "logloss": 0.5689941379721869,
+          "positives": 212
+        },
+        "finish": {
+          "auc": 0.5907304669440592,
+          "gauc": 0.5084389107324888,
+          "logloss": 0.3843918558255663,
+          "positives": 108
+        }
+      },
+      "diagnostics": {
+        "ep_gate_mean": 0.641,
+        "pp_gate_exp0": 0.5467,
+        "pp_gate_exp1": 0.5324,
+        "pp_gate_exp2": 0.531,
+        "pp_gate_exp3": 0.5447,
+        "gate_task0": [
+          0.2215,
+          0.3494,
+          0.2204,
+          0.2087
+        ],
+        "gate_task1": [
+          0.3363,
+          0.256,
+          0.2,
+          0.2078
+        ],
+        "gate_task2": [
+          0.3868,
+          0.2695,
+          0.1818,
+          0.1619
+        ]
+      }
+    }
+  },
+  "model_version": "pepnet-20261203",
+  "trained_at": "2026-12-18T14:31:48+00:00"
+}

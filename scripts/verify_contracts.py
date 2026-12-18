@@ -401,6 +401,40 @@ def verify_artifacts(artifacts_dir: Path, reporter: Reporter) -> None:
     elif isinstance(manifest, dict) and "rank_model.json" in set(manifest.get("artifacts", [])):
         reporter.fail("rank_model.json listed in manifest but missing on disk")
 
+    user_vectors_path = version_dir / "user_vectors.json"
+    if user_vectors_path.is_file():
+        user_vectors = read_json(user_vectors_path, reporter)
+        if isinstance(user_vectors, dict):
+            reporter.require(bool(user_vectors), "user_vectors is non-empty")
+            declared_vi = manifest.get("vector_index") if isinstance(manifest, dict) else None
+            index_dim = int(declared_vi.get("dimension", 0)) if isinstance(declared_vi, dict) else 0
+            bad_users = [
+                uid
+                for uid, vec in user_vectors.items()
+                if not isinstance(vec, list) or len(vec) != index_dim
+            ]
+            reporter.require(
+                index_dim > 0 and not bad_users,
+                f"user_vectors dims match vector_index dimension ({index_dim})",
+            )
+            if isinstance(manifest, dict):
+                reporter.require(
+                    "user_vectors.json" in set(manifest.get("artifacts", [])),
+                    "manifest lists user_vectors.json",
+                )
+                declared = manifest.get("user_vectors")
+                reporter.require(
+                    isinstance(declared, dict), "manifest declares user_vectors block"
+                )
+                digest = hashlib.sha256(user_vectors_path.read_bytes()).hexdigest()
+                if isinstance(declared, dict):
+                    reporter.require(
+                        declared.get("sha256") == digest,
+                        "user_vectors sha256 matches manifest",
+                    )
+    elif isinstance(manifest, dict) and "user_vectors.json" in set(manifest.get("artifacts", [])):
+        reporter.fail("user_vectors.json listed in manifest but missing on disk")
+
     feature_store_path = version_dir / "feature_store.json"
     if feature_store_path.is_file():
         feature_store = read_json(feature_store_path, reporter)
@@ -490,8 +524,14 @@ def verify_artifacts(artifacts_dir: Path, reporter: Reporter) -> None:
                 "generative_manifest format is generative_v1",
             )
             reporter.require(
-                gen_manifest.get("embedding_source") in {"local_hash", "embedding_api"},
-                "generative embedding_source is local_hash or embedding_api",
+                gen_manifest.get("embedding_source")
+                in {
+                    "local_hash",
+                    "local_char_ngram",
+                    "embedding_api",
+                    "sentence_transformers",
+                },
+                "generative embedding_source is a supported encoder",
             )
             reporter.require(
                 int(gen_manifest.get("dimension", 0)) > 0,

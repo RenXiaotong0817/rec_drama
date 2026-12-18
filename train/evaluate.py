@@ -44,9 +44,12 @@ def parse_args() -> argparse.Namespace:
         help="split to evaluate; repeat for multiple splits (default: valid and test)",
     )
     parser.add_argument("--max-rows", type=int, default=0)
+    parser.add_argument("--row-stride", type=int, default=1)
     args = parser.parse_args()
     if args.max_rows < 0:
         parser.error("--max-rows cannot be negative")
+    if args.row_stride <= 0:
+        parser.error("--row-stride must be positive")
     return args
 
 
@@ -89,6 +92,7 @@ def main() -> int:
             split_by_id,
             allowed_splits={split},
             max_rows=args.max_rows,
+            stride=args.row_stride,
         ):
             features = hashed_features(row, dimension)
             user_ids.append(row["user_id"])

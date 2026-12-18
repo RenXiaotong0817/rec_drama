@@ -138,8 +138,10 @@ public class LocalGenerativeRecallClient implements GenerativeRecallClient {
             if (slot == null || slot.embeddings().isEmpty()) {
                 return List.of();
             }
-            String queryText = buildQueryText(user, snapshot);
-            double[] query = hashEmbedText(queryText, slot.dimension());
+            double[] query = buildQueryVector(user, snapshot, slot);
+            if (query == null) {
+                return List.of();
+            }
             PriorityQueue<ScoredDrama> heap = new PriorityQueue<>(
                     Comparator.comparingDouble(ScoredDrama::score));
             for (Map.Entry<String, double[]> entry : slot.embeddings().entrySet()) {
@@ -206,6 +208,60 @@ public class LocalGenerativeRecallClient implements GenerativeRecallClient {
                 Map.copyOf(embeddings));
     }
 
+    private double[] buildQueryVector(UserProfile user, FeatureSnapshot snapshot, IndexSlot slot) {
+        // Prefer mean-pooling history title embeddings so query stays in the same space
+        // as local_char_ngram / API / sentence-transformers indexes.
+        double[] pooled = meanHistoryEmbeddings(user, slot);
+        if (pooled != null) {
+            return pooled;
+        }
+        String source = slot.source() == null ? "local_hash" : slot.source();
+        String queryText = buildQueryText(user, snapshot);
+        if ("local_char_ngram".equals(source)) {
+            return charNgramEmbedText(queryText, slot.dimension());
+        }
+        if ("local_hash".equals(source)) {
+            return hashEmbedText(queryText, slot.dimension());
+        }
+        // External encoders without history: cannot safely re-encode online.
+        return null;
+    }
+
+    private double[] meanHistoryEmbeddings(UserProfile user, IndexSlot slot) {
+        double[] acc = null;
+        int count = 0;
+        List<String> history = new ArrayList<>();
+        if (user.sessionDramaIds() != null) {
+            history.addAll(user.sessionDramaIds());
+        }
+        if (user.longTermDramaIds() != null) {
+            history.addAll(user.longTermDramaIds());
+        }
+        for (String dramaId : history) {
+            double[] vec = slot.embeddings().get(dramaId);
+            if (vec == null) {
+                continue;
+            }
+            if (acc == null) {
+                acc = new double[vec.length];
+            }
+            if (vec.length != acc.length) {
+                continue;
+            }
+            for (int i = 0; i < acc.length; i++) {
+                acc[i] += vec[i];
+            }
+            count++;
+        }
+        if (acc == null || count == 0) {
+            return null;
+        }
+        for (int i = 0; i < acc.length; i++) {
+            acc[i] /= count;
+        }
+        return normalize(acc);
+    }
+
     private String buildQueryText(UserProfile user, FeatureSnapshot snapshot) {
         StringBuilder sb = new StringBuilder();
         for (String genre : user.declaredGenres()) {
@@ -220,6 +276,33 @@ public class LocalGenerativeRecallClient implements GenerativeRecallClient {
             sb.append("都市");
         }
         return sb.toString();
+    }
+
+    static double[] charNgramEmbedText(String text, int dim) {
+        double[] vector = new double[dim];
+        String normalized = text == null ? "" : text.replace('|', ' ').trim();
+        if (normalized.isEmpty()) {
+            normalized = "empty";
+        }
+        char[] chars = normalized.toCharArray();
+        for (int n = 2; n <= 3; n++) {
+            if (chars.length < n) {
+                continue;
+            }
+            for (int i = 0; i <= chars.length - n; i++) {
+                String gram = new String(chars, i, n);
+                for (int salt = 0; salt < 2; salt++) {
+                    int bucket = (int) Long.remainderUnsigned(fnv1a("ng:" + salt + ":" + gram), dim);
+                    long signHash = fnv1a("ngsign:" + salt + ":" + gram);
+                    double sign = (signHash & 1L) == 0L ? 1.0 : -1.0;
+                    vector[bucket] += sign;
+                }
+            }
+        }
+        if (java.util.Arrays.stream(vector).allMatch(v -> v == 0.0)) {
+            return hashEmbedText(normalized, dim);
+        }
+        return normalize(vector);
     }
 
     private void appendDramaTitles(StringBuilder sb, List<String> dramaIds, FeatureSnapshot snapshot) {
